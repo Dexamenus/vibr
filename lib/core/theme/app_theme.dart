@@ -14,85 +14,115 @@ abstract final class AppColors {
 }
 
 abstract final class AppTheme {
-  static ThemeData get dark {
-    const colorScheme = ColorScheme.dark(
-      primary: AppColors.accent,
-      secondary: AppColors.teal,
-      surface: AppColors.surface,
-      error: AppColors.red,
-      surfaceContainerHighest: AppColors.surfaceRaised,
-    );
+  static ThemeData get dark => _build(brightness: Brightness.dark);
+
+  static ThemeData get light => _build(brightness: Brightness.light);
+
+  static ThemeData _build({required Brightness brightness}) {
+    final isLight = brightness == Brightness.light;
+    final background = isLight
+        ? const Color(0xFFF6F5FA)
+        : AppColors.background;
+    final surface = isLight ? Colors.white : AppColors.surface;
+    final raisedSurface = isLight
+        ? const Color(0xFFEDEBF3)
+        : AppColors.surfaceRaised;
+    final border = isLight ? const Color(0xFFE2DFE9) : AppColors.border;
+    final muted = isLight ? const Color(0xFF6D6878) : AppColors.muted;
+    final text = isLight ? const Color(0xFF211E29) : Colors.white;
+    final colorScheme = isLight
+        ? ColorScheme.light(
+            primary: AppColors.accent,
+            secondary: AppColors.teal,
+            surface: surface,
+            error: AppColors.red,
+            surfaceContainerHighest: raisedSurface,
+          )
+        : ColorScheme.dark(
+            primary: AppColors.accent,
+            secondary: AppColors.teal,
+            surface: surface,
+            error: AppColors.red,
+            surfaceContainerHighest: raisedSurface,
+          );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
-      canvasColor: AppColors.background,
-      dividerColor: AppColors.border,
+      scaffoldBackgroundColor: background,
+      canvasColor: background,
+      dividerColor: border,
       splashColor: AppColors.accent.withValues(alpha: 0.08),
       highlightColor: Colors.transparent,
-      cardTheme: const CardThemeData(
-        color: AppColors.surface,
+      cardTheme: CardThemeData(
+        color: surface,
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
       ),
-      dialogTheme: const DialogThemeData(
-        backgroundColor: AppColors.surface,
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(22)),
-          side: BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: border),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: AppColors.accentSoft,
+        indicatorColor: isLight
+            ? const Color(0xFFECE6FF)
+            : AppColors.accentSoft,
         labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+          TextStyle(color: text, fontSize: 11, fontWeight: FontWeight.w500),
         ),
       ),
-      textTheme: const TextTheme(
+      textTheme: TextTheme(
         headlineLarge: TextStyle(
-          color: Colors.white,
+          color: text,
           fontSize: 32,
           height: 1.15,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.8,
         ),
         headlineMedium: TextStyle(
-          color: Colors.white,
+          color: text,
           fontSize: 26,
           height: 1.2,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
         ),
         titleLarge: TextStyle(
-          color: Colors.white,
+          color: text,
           fontSize: 20,
           fontWeight: FontWeight.w600,
         ),
-        bodyLarge: TextStyle(color: Colors.white, fontSize: 16),
-        bodyMedium: TextStyle(color: AppColors.muted, fontSize: 14),
+        titleMedium: TextStyle(
+          color: text,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: TextStyle(color: text, fontSize: 16),
+        bodyMedium: TextStyle(color: muted, fontSize: 14),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
-        hintStyle: const TextStyle(color: AppColors.muted),
+        hintStyle: TextStyle(color: muted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -107,21 +137,19 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: AppColors.red, width: 1.4),
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.surfaceRaised,
-        contentTextStyle: TextStyle(color: Colors.white, fontSize: 13),
-        insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+        backgroundColor: raisedSurface,
+        contentTextStyle: TextStyle(color: text, fontSize: 13),
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-          side: BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: border),
         ),
       ),
-      popupMenuTheme: const PopupMenuThemeData(
-        color: AppColors.surfaceRaised,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-        ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: raisedSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }

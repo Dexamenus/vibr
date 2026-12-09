@@ -23,11 +23,19 @@ class SelectablePill extends StatelessWidget {
       selected: selected,
       onSelected: (_) => onTap(),
       showCheckmark: false,
-      backgroundColor: AppColors.surface,
-      selectedColor: AppColors.accentSoft,
-      side: BorderSide(color: selected ? AppColors.accent : AppColors.border),
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      selectedColor: Theme.of(
+        context,
+      ).colorScheme.primary.withValues(alpha: 0.14),
+      side: BorderSide(
+        color: selected
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).dividerColor,
+      ),
       labelStyle: TextStyle(
-        color: selected ? const Color(0xFFD8CCFF) : AppColors.muted,
+        color: selected
+            ? Theme.of(context).colorScheme.onSurface
+            : Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
       ),
       shape: const StadiumBorder(),

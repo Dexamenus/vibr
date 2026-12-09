@@ -23,10 +23,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
-        child: _buildInsights(),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: SizedBox(
+              width: constraints.maxWidth.clamp(0, 1100).toDouble(),
+              height: constraints.maxHeight,
+              child: _buildInsights(),
+            ),
+          ),
+        ),
       ),
     );
   }

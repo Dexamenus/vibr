@@ -11,23 +11,39 @@ import 'notifications/notifications_screen.dart';
 import 'library/library_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, this.onBack, required this.onSignOut});
+  const ProfileScreen({
+    super.key,
+    this.onBack,
+    required this.onSignOut,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
 
   final VoidCallback? onBack;
   final Future<void> Function() onSignOut;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  String get _themeLabel => switch (themeMode) {
+    ThemeMode.dark => 'Gelap',
+    ThemeMode.light => 'Terang',
+    ThemeMode.system => 'Sistem',
+  };
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final shouldSignOut = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
           'Keluar dari akun?',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         ),
-        content: const Text(
+        content: Text(
           'Kamu perlu masuk kembali untuk menggunakan Vibr.',
-          style: TextStyle(color: AppColors.muted),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         actions: [
           TextButton(
@@ -53,189 +69,216 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          children: [
-            // Header
-            Row(
-              children: [
-                InkWell(
-                  onTap: onBack ?? () => Navigator.maybePop(context),
-                  child: const Icon(Icons.arrow_back, color: Colors.white),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: SizedBox(
+              width: constraints.maxWidth.clamp(0, 720).toDouble(),
+              child: ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: constraints.maxWidth < 420 ? 16 : 24,
+                  vertical: 16,
                 ),
-                const SizedBox(width: 16),
-                const Text(
-                  'Profil',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // Kartu Info Profil
-            SurfaceCard(
-              padding: const EdgeInsets.all(16),
-              child: Row(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: const BoxDecoration(
-                      color: AppColors.surfaceRaised,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'FI',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                  // Header
+                  Row(
+                    children: [
+                      InkWell(
+                        onTap: onBack ?? () => Navigator.maybePop(context),
+                        child: Icon(
+                          Icons.arrow_back,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 16),
+                      Text(
+                        'Profil',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 24),
+
+                  // Kartu Info Profil
+                  SurfaceCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                       children: [
-                        Text(
-                          'Faizal Isman',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              'FI',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'isman.faizal2006@gmail.com',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 14,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Faizal Isman',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'isman.faizal2006@gmail.com',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const EditProfileScreen(),
+                              ),
+                            );
+                          },
+                          child: const Text(
+                            'Edit',
+                            style: TextStyle(
+                              color: AppColors.accent,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {
+                  const SizedBox(height: 16),
+
+                  // Menu Items
+                  _buildMenuItem(
+                    context: context,
+                    icon: Icons.camera_alt_outlined,
+                    title: 'Koneksi',
+                    value: 'Akun sosial',
+                    onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const EditProfileScreen(),
+                          builder: (context) => const ConnectionsScreen(),
                         ),
                       );
                     },
-                    child: const Text(
-                      'Edit',
-                      style: TextStyle(
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                  ),
+                  _buildMenuItem(
+                    context: context,
+                    icon: Icons.dark_mode_outlined,
+                    title: 'Tampilan',
+                    value: _themeLabel,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AppearanceScreen(
+                            themeMode: themeMode,
+                            onThemeModeChanged: onThemeModeChanged,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildMenuItem(
+                    context: context,
+                    icon: Icons.notifications_none_outlined,
+                    title: 'Notifikasi',
+                    value: 'Posting Aktif /\nKomentar Nonaktif',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildMenuItem(
+                    context: context,
+                    icon: Icons.calendar_today_outlined,
+                    title: 'Pustaka',
+                    value: 'Buat Gambar,\nHapus BG,\nBuat Canva',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LibraryScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Tombol Keluar (Logout)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      key: const ValueKey('sign-out-button'),
+                      onPressed: () => _confirmSignOut(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.red,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'KELUAR',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-
-            // Menu Items
-            _buildMenuItem(
-              icon: Icons.camera_alt_outlined,
-              title: 'Koneksi',
-              value: 'Akun sosial',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ConnectionsScreen(),
-                  ),
-                );
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.dark_mode_outlined,
-              title: 'Tampilan',
-              value: 'Gelap',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const AppearanceScreen(),
-                  ),
-                );
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.notifications_none_outlined,
-              title: 'Notifikasi',
-              value: 'Posting Aktif /\nKomentar Nonaktif',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const NotificationsScreen(),
-                  ),
-                );
-              },
-            ),
-            _buildMenuItem(
-              icon: Icons.calendar_today_outlined,
-              title: 'Pustaka',
-              value: 'Buat Gambar,\nHapus BG,\nBuat Canva',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const LibraryScreen(),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-
-            // Tombol Keluar (Logout)
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                key: const ValueKey('sign-out-button'),
-                onPressed: () => _confirmSignOut(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.red,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'KELUAR',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildMenuItem({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String value,
@@ -248,30 +291,42 @@ class ProfileScreen extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            Icon(icon, color: AppColors.muted, size: 20),
-            const SizedBox(width: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+            Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: 20,
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
+            Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              size: 20,
+            ),
           ],
         ),
       ),

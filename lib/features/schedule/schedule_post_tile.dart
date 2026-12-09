@@ -13,17 +13,19 @@ class SchedulePostTile extends StatelessWidget {
     required this.post,
     required this.onTap,
     required this.onMenuAction,
+    this.showMenu = true,
   });
 
   final SocialPost post;
   final VoidCallback onTap;
   final ValueChanged<SchedulePostAction> onMenuAction;
+  final bool showMenu;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       key: ValueKey('schedule-post-${post.id}'),
-      color: AppColors.surface,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -32,7 +34,11 @@ class SchedulePostTile extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.65)),
+            border: Border.all(
+              color: Theme.of(
+                context,
+              ).dividerColor.withValues(alpha: 0.65),
+            ),
           ),
           child: Row(
             children: [
@@ -63,8 +69,8 @@ class SchedulePostTile extends StatelessWidget {
                         Expanded(
                           child: Text(
                             post.targetPlatforms.join(' · '),
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 10,
                             ),
                           ),
@@ -94,8 +100,8 @@ class SchedulePostTile extends StatelessWidget {
                       post.caption,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         height: 1.25,
@@ -113,30 +119,31 @@ class SchedulePostTile extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<SchedulePostAction>(
-                key: ValueKey('post-options-${post.id}'),
-                tooltip: 'Opsi postingan',
-                onSelected: onMenuAction,
-                icon: const Icon(
-                  Icons.more_horiz_rounded,
-                  color: AppColors.muted,
-                  size: 19,
+              if (showMenu)
+                PopupMenuButton<SchedulePostAction>(
+                  key: ValueKey('post-options-${post.id}'),
+                  tooltip: 'Opsi postingan',
+                  onSelected: onMenuAction,
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 19,
+                  ),
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: SchedulePostAction.details,
+                      child: Text('Lihat detail postingan'),
+                    ),
+                    PopupMenuItem(
+                      value: SchedulePostAction.edit,
+                      child: Text('Edit postingan'),
+                    ),
+                    PopupMenuItem(
+                      value: SchedulePostAction.delete,
+                      child: Text('Hapus postingan'),
+                    ),
+                  ],
                 ),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: SchedulePostAction.details,
-                    child: Text('Lihat detail postingan'),
-                  ),
-                  PopupMenuItem(
-                    value: SchedulePostAction.edit,
-                    child: Text('Edit postingan'),
-                  ),
-                  PopupMenuItem(
-                    value: SchedulePostAction.delete,
-                    child: Text('Hapus postingan'),
-                  ),
-                ],
-              ),
             ],
           ),
         ),

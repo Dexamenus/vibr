@@ -21,6 +21,9 @@ class MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveTint = tint == Colors.white
+        ? Theme.of(context).colorScheme.onSurface
+        : tint;
     return Expanded(
       child: SurfaceCard(
         padding: const EdgeInsets.all(14),
@@ -28,7 +31,7 @@ class MetricCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 19, color: tint.withValues(alpha: 0.9)),
+              Icon(icon, size: 19, color: effectiveTint.withValues(alpha: 0.9)),
               const SizedBox(height: 12),
             ],
             FittedBox(
@@ -37,7 +40,7 @@ class MetricCard extends StatelessWidget {
               child: Text(
                 value,
                 style: TextStyle(
-                  color: tint,
+                  color: effectiveTint,
                   fontSize: 25,
                   fontWeight: FontWeight.w700,
                 ),
@@ -48,7 +51,10 @@ class MetricCard extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
             if (caption != null) ...[
               const SizedBox(height: 7),

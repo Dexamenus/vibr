@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/app_models.dart';
+import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
 import '../../shared/widgets/metric_card.dart';
 import '../../shared/widgets/section_heading.dart';
-import '../../shared/widgets/status_pill.dart';
-import '../../shared/widgets/surface_card.dart';
+import '../schedule/schedule_post_tile.dart';
 import '../../shared/widgets/top_toast.dart';
 import '../canva/canva_connection.dart';
 import '../canva/canva_flow.dart';
@@ -17,11 +18,15 @@ import '../remove_background/remove_background_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
+    required this.controller,
+    required this.onOpenScheduleList,
     this.onNavigationSelected,
     this.onOpenSchedule,
     this.showBottomNavigation = true,
   });
 
+  final AppController controller;
+  final VoidCallback onOpenScheduleList;
   final ValueChanged<int>? onNavigationSelected;
   final VoidCallback? onOpenSchedule;
   final bool showBottomNavigation;
@@ -87,9 +92,12 @@ class _HomeScreenState extends State<HomeScreen> {
               >= 600 => 28.0,
               _ => 20.0,
             };
+            final scheduledPosts = widget.controller.posts
+                .where((post) => post.status == PostStatus.scheduled)
+                .toList();
             final metricCards = [
-              const MetricCard(
-                value: '12',
+              MetricCard(
+                value: scheduledPosts.length.toString(),
                 label: 'Postingan terjadwal',
                 icon: Icons.calendar_today_outlined,
               ),
@@ -120,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Sapaan + tanggal + avatar (widget buatan sendiri, ada di bawah file ini).
                   _Header(name: _userName, now: now),
                   const SizedBox(height: 20),
-                  if (constraints.maxWidth < 300)
+                  if (constraints.maxWidth < 420)
                     Column(
                       children: [
                         for (final card in metricCards) ...[
@@ -153,35 +161,36 @@ class _HomeScreenState extends State<HomeScreen> {
                   SectionHeading(
                     title: 'Jadwal Hari Ini',
                     actionLabel: 'Lihat semua',
-                    onAction: widget.onOpenSchedule ?? _comingSoon,
+                    onAction: widget.onOpenScheduleList,
                   ),
-                  // Kartu jadwal (data dummy). Dibuat sebagai widget terpisah supaya kode tidak diulang.
-                  const _ScheduleCard(
-                    platform: 'Instagram',
-                    platformIcon: Icons.camera_alt_outlined,
-                    caption: 'Siapin ruang buat ide-ide segar ✦',
-                    meta: '10:30 · Feed post',
-                  ),
-                  const SizedBox(height: 12),
-                  const _ScheduleCard(
-                    platform: 'Facebook',
-                    platformIcon: Icons.facebook_rounded,
-                    caption: 'Intip dikit di balik layar desainnya.',
-                    meta: '14:00 · Page post',
-                  ),
+                  if (scheduledPosts.isEmpty)
+                    Text(
+                      'Belum ada postingan terjadwal.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    )
+                  else
+                    for (final post in scheduledPosts.take(3)) ...[
+                      SchedulePostTile(
+                        post: post,
+                        showMenu: false,
+                        onTap: widget.onOpenScheduleList,
+                        onMenuAction: (_) => widget.onOpenScheduleList(),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   const SizedBox(height: 26),
                   // Bagian Alat: tiga tombol pintasan fitur.
                   const SectionHeading(title: 'Alat'),
                   // Row: tombol alat disusun ke samping. _ToolButton = ikon + label yang bisa ditekan.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
                     children: [
                       _ToolButton(
                         icon: const Icon(Icons.image_outlined, size: 24),
                         label: 'Buat Gambar',
                         onTap: _openAiImage,
                       ),
-                      const SizedBox(width: 12),
                       _ToolButton(
                         icon: Image.asset(
                           'assets/img/canva_logo.png',
@@ -193,7 +202,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Canva: cek koneksi dulu (popup status / hubungkan). Kalau sudah terhubung, buka form Canva.
                         onTap: () => openCanva(context, _canva),
                       ),
-                      const SizedBox(width: 12),
                       _ToolButton(
                         icon: const Icon(Icons.layers_clear_outlined, size: 24),
                         label: 'Hapus BG',
@@ -289,80 +297,15 @@ class _Header extends StatelessWidget {
         // CircleAvatar: lingkaran avatar berisi inisial nama.
         CircleAvatar(
           radius: 20,
-          backgroundColor: AppColors.surfaceRaised,
+          backgroundColor: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest,
           child: Text(
             initials,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
       ],
-    );
-  }
-}
-
-// Kartu satu jadwal posting: platform, status, caption, dan jam.
-class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard({
-    required this.platform,
-    required this.platformIcon,
-    required this.caption,
-    required this.meta,
-  });
-
-  final String platform;
-  final IconData platformIcon;
-  final String caption;
-  final String meta;
-
-  @override
-  Widget build(BuildContext context) {
-    // SurfaceCard: kartu dasar (latar + border + bayangan tipis).
-    return SurfaceCard(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(platformIcon, size: 14, color: Colors.white),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        platform,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    // StatusPill: chip kecil penanda status ('Terjadwal').
-                    const StatusPill(
-                      label: 'Terjadwal',
-                      color: AppColors.muted,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  caption,
-                  // maxLines 1 + ellipsis: caption yang kepanjangan dipotong jadi '...'.
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  meta,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -396,8 +339,8 @@ class _ToolButton extends StatelessWidget {
               height: 56,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border),
+                color: Theme.of(context).colorScheme.surface,
+                border: Border.all(color: Theme.of(context).dividerColor),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: icon,

@@ -46,10 +46,10 @@ class ScheduleCalendar extends StatelessWidget {
 
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            backgroundColor: AppColors.surface,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             title: const Text(
               'Pilih bulan',
-              style: TextStyle(color: Colors.white, fontSize: 18),
+              style: TextStyle(fontSize: 18),
             ),
             content: SizedBox(
               width: 300,
@@ -70,14 +70,14 @@ class ScheduleCalendar extends StatelessWidget {
                         child: DropdownButton<int>(
                           key: const ValueKey('schedule-year-dropdown'),
                           value: pickerYear,
-                          dropdownColor: AppColors.surfaceRaised,
+                          dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                           icon: const Icon(
                             Icons.arrow_drop_down_rounded,
                             color: AppColors.accent,
                           ),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -134,7 +134,7 @@ class ScheduleCalendar extends StatelessWidget {
                         style: TextButton.styleFrom(
                           foregroundColor: isSelected
                               ? Colors.white
-                              : AppColors.muted,
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
                           backgroundColor: isSelected
                               ? AppColors.accent
                               : Colors.transparent,
@@ -184,7 +184,7 @@ class ScheduleCalendar extends StatelessWidget {
               key: const ValueKey('month-year-picker'),
               onPressed: () => _showMonthPicker(context),
               style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 visualDensity: VisualDensity.compact,
               ),
@@ -218,8 +218,8 @@ class ScheduleCalendar extends StatelessWidget {
                 child: Center(
                   child: Text(
                     weekday,
-                    style: const TextStyle(
-                      color: AppColors.muted,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
@@ -269,10 +269,14 @@ class ScheduleCalendar extends StatelessWidget {
                       '${day.day}',
                       style: TextStyle(
                         color: isSelected
-                            ? Colors.white
+                            ? Theme.of(context).colorScheme.onPrimary
                             : isInMonth
-                            ? Colors.white
-                            : AppColors.muted.withValues(alpha: 0.45),
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.45,
+                              ),
                         fontSize: 12,
                         fontWeight: isSelected
                             ? FontWeight.w700

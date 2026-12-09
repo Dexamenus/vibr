@@ -318,7 +318,7 @@ void main() {
     expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Buat'), findsOneWidget);
     expect(find.text('Jadwal Hari Ini'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('Remove background tool opens its upload screen', (
@@ -523,8 +523,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(newPost.first);
       await tester.pumpAndSettle();
-      expect(find.text('Detail Postingan'), findsOneWidget);
-      expect(find.text('Performa'), findsOneWidget);
+      expect(find.textContaining('Jadwal '), findsOneWidget);
+      expect(find.text('Detail Postingan'), findsNothing);
     },
   );
 

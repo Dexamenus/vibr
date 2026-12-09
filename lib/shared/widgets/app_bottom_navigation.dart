@@ -17,8 +17,10 @@ class AppBottomNavigation extends StatelessWidget {
     return NavigationBar(
       selectedIndex: selectedIndex,
       onDestinationSelected: onSelected,
-      backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.accentSoft,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      indicatorColor: Theme.of(context).colorScheme.primary.withValues(
+        alpha: Theme.of(context).brightness == Brightness.light ? 0.12 : 0.22,
+      ),
       height: 72,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: const [

@@ -98,40 +98,53 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final selectedPosts = widget.controller.postsOn(_selectedDay);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 14),
-              ScheduleCalendar(
-                displayedMonth: _displayedMonth,
-                selectedDay: _selectedDay,
-                posts: _calendarPosts,
-                onDaySelected: _selectDay,
-                onMonthOffset: _changeMonth,
-                onMonthSelected: _selectMonth,
-              ),
-              const SizedBox(height: 20),
-              _buildSelectedDayHeader(selectedPosts.length),
-              const SizedBox(height: 12),
-              if (selectedPosts.isEmpty)
-                ScheduleEmptyState(onCreate: widget.onCreate)
-              else
-                ...selectedPosts.map(
-                  (post) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: SchedulePostTile(
-                      post: post,
-                      onTap: () => widget.onPostTap(post),
-                      onMenuAction: (action) => _handlePostAction(post, action),
-                    ),
-                  ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: SizedBox(
+              width: constraints.maxWidth.clamp(0, 760).toDouble(),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  constraints.maxWidth < 420 ? 16 : 24,
+                  12,
+                  constraints.maxWidth < 420 ? 16 : 24,
+                  20,
                 ),
-            ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 14),
+                    ScheduleCalendar(
+                      displayedMonth: _displayedMonth,
+                      selectedDay: _selectedDay,
+                      posts: _calendarPosts,
+                      onDaySelected: _selectDay,
+                      onMonthOffset: _changeMonth,
+                      onMonthSelected: _selectMonth,
+                    ),
+                    const SizedBox(height: 20),
+                    _buildSelectedDayHeader(selectedPosts.length),
+                    const SizedBox(height: 12),
+                    if (selectedPosts.isEmpty)
+                      ScheduleEmptyState(onCreate: widget.onCreate)
+                    else
+                      ...selectedPosts.map(
+                        (post) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: SchedulePostTile(
+                            post: post,
+                            onTap: () => widget.onPostTap(post),
+                            onMenuAction: (action) =>
+                                _handlePostAction(post, action),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -160,7 +173,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         final shouldDelete = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: AppColors.surface,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             title: const Text('Hapus postingan?'),
             content: const Text('Postingan ini akan dihapus dari jadwal.'),
             actions: [
@@ -190,11 +203,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Widget _buildHeader() {
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
             'Jadwal',
             style: TextStyle(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 22,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
@@ -222,8 +235,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         Expanded(
           child: Text(
             DateFormat('EEEE, d MMMM', 'id_ID').format(_selectedDay),
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -231,7 +244,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ),
         Text(
           '$postCount Postingan',
-          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+          ),
         ),
       ],
     );

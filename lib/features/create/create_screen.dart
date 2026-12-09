@@ -188,39 +188,51 @@ class _CreateScreenState extends State<CreateScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 18),
-              _buildArtworkPicker(),
-              const SizedBox(height: 14),
-              PrimaryButton(
-                label: 'Buat caption',
-                icon: Icons.auto_awesome_rounded,
-                onPressed: _generateCaption,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: SizedBox(
+              width: constraints.maxWidth.clamp(0, 760).toDouble(),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  constraints.maxWidth < 420 ? 16 : 24,
+                  12,
+                  constraints.maxWidth < 420 ? 16 : 24,
+                  20,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 18),
+                    _buildArtworkPicker(),
+                    const SizedBox(height: 14),
+                    PrimaryButton(
+                      label: 'Buat caption',
+                      icon: Icons.auto_awesome_rounded,
+                      onPressed: _generateCaption,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildCaptionField(),
+                    const SizedBox(height: 16),
+                    _buildFormatPicker(),
+                    const SizedBox(height: 16),
+                    _buildPlatformPicker(),
+                    const SizedBox(height: 16),
+                    _buildDateTimeSelector(),
+                    const SizedBox(height: 16),
+                    PrimaryButton(
+                      label: widget.initialPost == null
+                          ? 'Jadwalkan'
+                          : 'Simpan perubahan',
+                      icon: Icons.calendar_month_rounded,
+                      onPressed: _showSchedulePrompt,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              _buildCaptionField(),
-              const SizedBox(height: 16),
-              _buildFormatPicker(),
-              const SizedBox(height: 16),
-              _buildPlatformPicker(),
-              const SizedBox(height: 16),
-              _buildDateTimeSelector(),
-              const SizedBox(height: 16),
-              PrimaryButton(
-                label: widget.initialPost == null
-                    ? 'Jadwalkan'
-                    : 'Simpan perubahan',
-                icon: Icons.calendar_month_rounded,
-                onPressed: _showSchedulePrompt,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -240,7 +252,7 @@ class _CreateScreenState extends State<CreateScreen> {
     return Text(
       widget.initialPost == null ? 'Jadwal Baru' : 'Edit Postingan',
       style: TextStyle(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.onSurface,
         fontSize: 22,
         fontWeight: FontWeight.w700,
       ),
