@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 
 OverlayEntry? _currentToast;
@@ -18,11 +19,16 @@ void showTopToast(
   _currentToast?.remove();
 
   final overlay = Overlay.of(context, rootOverlay: true);
+  final localizedMessage = VibrLocalizations.text(context, message);
+  final localizedTitle = VibrLocalizations.text(
+    context,
+    title ?? _titleForColor(iconColor),
+  );
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _TopToast(
-      message: message,
-      title: title ?? _titleForColor(iconColor),
+      message: localizedMessage,
+      title: localizedTitle,
       icon: icon,
       iconColor: iconColor,
       duration: duration,
@@ -101,6 +107,7 @@ class _TopToastState extends State<_TopToast>
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final theme = Theme.of(context);
     return Positioned(
       top: top + 12,
       left: 24,
@@ -116,12 +123,12 @@ class _TopToastState extends State<_TopToast>
                 end: Offset.zero,
               ).animate(_curve),
               child: Material(
-                color: AppColors.surfaceRaised,
+                color: theme.colorScheme.surfaceContainerHighest,
                 elevation: 8,
                 shadowColor: Colors.black,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: theme.dividerColor),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -151,8 +158,7 @@ class _TopToastState extends State<_TopToast>
                           children: [
                             Text(
                               widget.title,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: theme.textTheme.titleSmall?.copyWith(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -160,8 +166,7 @@ class _TopToastState extends State<_TopToast>
                             const SizedBox(height: 3),
                             Text(
                               widget.message,
-                              style: const TextStyle(
-                                color: AppColors.muted,
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 11,
                                 height: 1.25,
                               ),

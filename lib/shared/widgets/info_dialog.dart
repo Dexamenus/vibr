@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 
 /// A simple centered popup with an icon, a message and one dismiss button.
@@ -20,8 +21,14 @@ Future<void> showInfoDialog(
         side: const BorderSide(color: AppColors.border),
       ),
       icon: Icon(icon, color: iconColor, size: 32),
-      title: Text(title, textAlign: TextAlign.center),
-      content: Text(message, textAlign: TextAlign.center),
+      title: Text(
+        VibrLocalizations.text(dialogContext, title),
+        textAlign: TextAlign.center,
+      ),
+      content: Text(
+        VibrLocalizations.text(dialogContext, message),
+        textAlign: TextAlign.center,
+      ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
         FilledButton(
@@ -33,7 +40,7 @@ Future<void> showInfoDialog(
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: Text(buttonLabel),
+          child: Text(VibrLocalizations.text(dialogContext, buttonLabel)),
         ),
       ],
     ),

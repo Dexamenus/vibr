@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../social/facebook_connection_dialogs.dart';
 import '../social/facebook_demo_connection.dart';
@@ -192,19 +193,27 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                             const Expanded(child: AuthBrand()),
                             TextButton(
                               onPressed: _isLoading ? null : _skip,
-                              child: const Text('Lewati'),
+                              child: Text(
+                                VibrLocalizations.text(context, 'Lewati'),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 18),
                         Text(
-                          'Ceritakan tentang\nmerekmu',
+                          VibrLocalizations.text(
+                            context,
+                            'Ceritakan tentang\nmerekmu',
+                          ),
                           style: Theme.of(context).textTheme.headlineMedium
                               ?.copyWith(fontSize: 24, height: 1.15),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Beri AI-mu suara yang sesuai dengan merekmu.',
+                        Text(
+                          VibrLocalizations.text(
+                            context,
+                            'Beri AI-mu suara yang sesuai dengan merekmu.',
+                          ),
                           style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 12,
@@ -230,13 +239,19 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                                 validator: (value) =>
                                     (value?.trim().isNotEmpty ?? false)
                                     ? null
-                                    : 'Nama merek wajib diisi.',
+                                    : VibrLocalizations.text(
+                                        context,
+                                        'Nama merek wajib diisi.',
+                                      ),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,
                                 ),
-                                decoration: const InputDecoration(
-                                  hintText: 'Masukkan nama merek',
+                                decoration: InputDecoration(
+                                  hintText: VibrLocalizations.text(
+                                    context,
+                                    'Masukkan nama merek',
+                                  ),
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: 13,
                                     vertical: 12,
@@ -268,7 +283,12 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                                   for (final industry in _industries)
                                     DropdownMenuItem(
                                       value: industry,
-                                      child: Text(industry),
+                                      child: Text(
+                                        VibrLocalizations.text(
+                                          context,
+                                          industry,
+                                        ),
+                                      ),
                                     ),
                                 ],
                                 onChanged: (value) {
@@ -295,7 +315,10 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                         _SocialAccountCard(
                           actionKey: const ValueKey('facebook-brand-connect'),
                           icon: Icons.facebook_rounded,
-                          name: 'Halaman Facebook',
+                          name: VibrLocalizations.text(
+                            context,
+                            'Halaman Facebook',
+                          ),
                           isConnected: _isFacebookConnected,
                           isLoading: _isConnectingFacebook,
                           onConnect: _connectFacebook,
@@ -344,7 +367,7 @@ class _BrandImagePicker extends StatelessWidget {
             border: Border.all(color: AppColors.accent.withValues(alpha: 0.7)),
           ),
           child: imageBytes == null
-              ? const Column(
+              ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
@@ -354,7 +377,10 @@ class _BrandImagePicker extends StatelessWidget {
                     ),
                     SizedBox(height: 7),
                     Text(
-                      'Pilih file untuk diunggah',
+                      VibrLocalizations.text(
+                        context,
+                        'Pilih file untuk diunggah',
+                      ),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -363,7 +389,10 @@ class _BrandImagePicker extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'JPG atau PNG · Maks. 10 MB',
+                      VibrLocalizations.text(
+                        context,
+                        'JPG atau PNG · Maks. 10 MB',
+                      ),
                       style: TextStyle(color: AppColors.muted, fontSize: 9),
                     ),
                   ],
@@ -390,7 +419,7 @@ class _FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      label,
+      VibrLocalizations.text(context, label),
       style: const TextStyle(
         color: Colors.white,
         fontSize: 11,
@@ -435,12 +464,15 @@ class _SocialAccountCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  VibrLocalizations.text(context, name),
                   style: const TextStyle(color: Colors.white, fontSize: 11),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isConnected ? 'Terhubung · akun demo' : 'Belum terhubung',
+                  VibrLocalizations.text(
+                    context,
+                    isConnected ? 'Terhubung · akun demo' : 'Belum terhubung',
+                  ),
                   style: TextStyle(
                     color: isConnected ? AppColors.teal : AppColors.red,
                     fontSize: 9,
@@ -458,12 +490,15 @@ class _SocialAccountCard extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: isLoading
-                ? const Text(
-                    'Memproses...',
+                ? Text(
+                    VibrLocalizations.text(context, 'Memproses...'),
                     style: TextStyle(fontSize: 10, color: AppColors.muted),
                   )
                 : Text(
-                    isConnected ? 'Terhubung' : 'Hubungkan',
+                    VibrLocalizations.text(
+                      context,
+                      isConnected ? 'Terhubung' : 'Hubungkan',
+                    ),
                     style: const TextStyle(fontSize: 10),
                   ),
           ),

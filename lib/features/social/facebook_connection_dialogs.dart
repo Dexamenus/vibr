@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 import 'facebook_demo_connection.dart';
@@ -42,7 +43,10 @@ Future<bool> ensureFacebookConnected(
     showTopToast(
       context,
       title: 'Facebook berhasil terhubung',
-      message: 'Halaman demo ${connection.account} siap digunakan.',
+      message:
+          '${VibrLocalizations.text(context, 'Halaman demo')} '
+          '${connection.account} '
+          '${VibrLocalizations.text(context, 'siap digunakan.')}',
       icon: Icons.check_circle_outline_rounded,
       iconColor: AppColors.teal,
     );
@@ -55,6 +59,7 @@ class _FacebookStatusDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return _FacebookDialogShell(
       title: 'Status koneksi Facebook',
       description:
@@ -66,9 +71,9 @@ class _FacebookStatusDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: theme.dividerColor),
             ),
             child: Column(
               children: [
@@ -76,22 +81,25 @@ class _FacebookStatusDialog extends StatelessWidget {
                   children: [
                     const _FacebookIcon(size: 38),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Halaman Facebook',
+                            VibrLocalizations.text(context, 'Halaman Facebook'),
                             style: TextStyle(
-                              color: Colors.white,
+                              color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Koneksi akun sosial',
+                            VibrLocalizations.text(
+                              context,
+                              'Koneksi akun sosial',
+                            ),
                             style: TextStyle(
-                              color: AppColors.muted,
+                              color: theme.colorScheme.onSurfaceVariant,
                               fontSize: 12,
                             ),
                           ),
@@ -102,7 +110,7 @@ class _FacebookStatusDialog extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: theme.dividerColor),
                 const SizedBox(height: 12),
                 const _InfoRow(
                   label: 'Halaman Facebook',
@@ -135,10 +143,12 @@ class _FacebookStatusDialog extends StatelessWidget {
             child: FilledButton(
               key: const ValueKey('facebook-status-connect'),
               onPressed: () => Navigator.of(context).pop(true),
-              style: _primaryButtonStyle(),
-              child: const FittedBox(
+              style: _primaryButtonStyle(context),
+              child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Hubungkan Facebook'),
+                child: Text(
+                  VibrLocalizations.text(context, 'Hubungkan Facebook'),
+                ),
               ),
             ),
           ),
@@ -161,7 +171,7 @@ class _FacebookConnectDialog extends StatelessWidget {
       onClose: () => Navigator.of(context).pop(false),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           _AuthorizationStep(
             number: 1,
             title: 'Masuk ke akun Facebook',
@@ -206,10 +216,12 @@ class _FacebookConnectDialog extends StatelessWidget {
             child: FilledButton(
               key: const ValueKey('facebook-authorize-demo'),
               onPressed: () => Navigator.of(context).pop(true),
-              style: _primaryButtonStyle(),
-              child: const FittedBox(
+              style: _primaryButtonStyle(context),
+              child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Simulasikan koneksi'),
+                child: Text(
+                  VibrLocalizations.text(context, 'Simulasikan koneksi'),
+                ),
               ),
             ),
           ),
@@ -236,6 +248,7 @@ class _FacebookDialogShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -244,10 +257,11 @@ class _FacebookDialogShell extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(22),
           child: DecoratedBox(
+            key: const ValueKey('facebook-dialog-panel'),
             decoration: BoxDecoration(
-              color: const Color(0xFF111016),
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: theme.dividerColor),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -277,22 +291,25 @@ class _FacebookDialogShell extends StatelessWidget {
                           children: [
                             const _FacebookIcon(size: 38),
                             const SizedBox(width: 11),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     'Facebook',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: theme.colorScheme.onSurface,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   Text(
-                                    'Koneksi akun sosial',
+                                    VibrLocalizations.text(
+                                      context,
+                                      'Koneksi akun sosial',
+                                    ),
                                     style: TextStyle(
-                                      color: AppColors.muted,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -302,10 +319,10 @@ class _FacebookDialogShell extends StatelessWidget {
                             IconButton(
                               key: const ValueKey('facebook-dialog-close'),
                               onPressed: onClose,
-                              tooltip: 'Tutup',
-                              icon: const Icon(
+                              tooltip: VibrLocalizations.text(context, 'Tutup'),
+                              icon: Icon(
                                 Icons.close_rounded,
-                                color: AppColors.muted,
+                                color: theme.colorScheme.onSurfaceVariant,
                                 size: 19,
                               ),
                             ),
@@ -313,9 +330,9 @@ class _FacebookDialogShell extends StatelessWidget {
                         ),
                         const SizedBox(height: 17),
                         Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          VibrLocalizations.text(context, title),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
@@ -323,9 +340,9 @@ class _FacebookDialogShell extends StatelessWidget {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          description,
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          VibrLocalizations.text(context, description),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 12,
                             height: 1.45,
                           ),
@@ -336,7 +353,7 @@ class _FacebookDialogShell extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: theme.dividerColor),
                 Padding(padding: const EdgeInsets.all(16), child: footer),
               ],
             ),
@@ -381,13 +398,13 @@ class _FacebookStatusBadge extends StatelessWidget {
         color: AppColors.amber.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(radius: 3, backgroundColor: AppColors.amber),
           SizedBox(width: 6),
           Text(
-            'Belum terhubung',
+            VibrLocalizations.text(context, 'Belum terhubung'),
             style: TextStyle(
               color: AppColors.amber,
               fontSize: 10,
@@ -408,20 +425,24 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: [
         Expanded(
           child: Text(
-            label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            VibrLocalizations.text(context, label),
+            style: TextStyle(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 12,
+            ),
           ),
         ),
         Flexible(
           child: Text(
-            value,
+            VibrLocalizations.text(context, value),
             textAlign: TextAlign.end,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: theme.colorScheme.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -439,6 +460,7 @@ class _DemoNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -457,9 +479,9 @@ class _DemoNotice extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              message,
-              style: const TextStyle(
-                color: AppColors.muted,
+              VibrLocalizations.text(context, message),
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
                 fontSize: 11,
                 height: 1.45,
               ),
@@ -486,6 +508,7 @@ class _AuthorizationStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 12 : 15),
       child: Row(
@@ -496,7 +519,7 @@ class _AuthorizationStep extends StatelessWidget {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.accentSoft,
+              color: theme.colorScheme.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
               border: Border.all(
                 color: AppColors.accent.withValues(alpha: 0.4),
@@ -504,8 +527,8 @@ class _AuthorizationStep extends StatelessWidget {
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
-                color: Color(0xFFD8CCFF),
+              style: TextStyle(
+                color: theme.colorScheme.primary,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -517,18 +540,18 @@ class _AuthorizationStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  VibrLocalizations.text(context, title),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: AppColors.muted,
+                  VibrLocalizations.text(context, subtitle),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.35,
                   ),
@@ -554,27 +577,28 @@ class _SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SizedBox(
       height: 46,
       child: OutlinedButton(
         key: key,
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          backgroundColor: AppColors.surfaceRaised,
-          side: const BorderSide(color: AppColors.border),
+          foregroundColor: theme.colorScheme.onSurface,
+          backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          side: BorderSide(color: theme.dividerColor),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Text(label),
+        child: Text(VibrLocalizations.text(context, label)),
       ),
     );
   }
 }
 
-ButtonStyle _primaryButtonStyle() => FilledButton.styleFrom(
+ButtonStyle _primaryButtonStyle(BuildContext context) => FilledButton.styleFrom(
   backgroundColor: AppColors.accent,
-  foregroundColor: Colors.white,
+  foregroundColor: Theme.of(context).colorScheme.onPrimary,
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
 );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -47,8 +48,8 @@ class ScheduleCalendar extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
             backgroundColor: Theme.of(context).colorScheme.surface,
-            title: const Text(
-              'Pilih bulan',
+            title: Text(
+              VibrLocalizations.text(context, 'Pilih bulan'),
               style: TextStyle(fontSize: 18),
             ),
             content: SizedBox(
@@ -63,16 +64,21 @@ class ScheduleCalendar extends StatelessWidget {
                         onPressed: pickerYear > 1
                             ? () => setDialogState(() => pickerYear--)
                             : null,
-                        tooltip: 'Tahun sebelumnya',
+                        tooltip: VibrLocalizations.text(
+                          context,
+                          'Tahun sebelumnya',
+                        ),
                         icon: const Icon(Icons.chevron_left_rounded),
                       ),
                       DropdownButtonHideUnderline(
                         child: DropdownButton<int>(
                           key: const ValueKey('schedule-year-dropdown'),
                           value: pickerYear,
-                          dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          dropdownColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.arrow_drop_down_rounded,
                             color: AppColors.accent,
                           ),
@@ -108,7 +114,10 @@ class ScheduleCalendar extends StatelessWidget {
                         onPressed: pickerYear < DateTime.now().year + 5
                             ? () => setDialogState(() => pickerYear++)
                             : null,
-                        tooltip: 'Tahun berikutnya',
+                        tooltip: VibrLocalizations.text(
+                          context,
+                          'Tahun berikutnya',
+                        ),
                         icon: const Icon(Icons.chevron_right_rounded),
                       ),
                     ],
@@ -142,7 +151,7 @@ class ScheduleCalendar extends StatelessWidget {
                         child: Text(
                           DateFormat(
                             'MMM',
-                            'id_ID',
+                            Localizations.localeOf(context).toString(),
                           ).format(DateTime(pickerYear, month)),
                         ),
                       );
@@ -176,7 +185,7 @@ class ScheduleCalendar extends StatelessWidget {
           children: [
             IconButton(
               onPressed: () => onMonthOffset(-1),
-              tooltip: 'Bulan sebelumnya',
+              tooltip: VibrLocalizations.text(context, 'Bulan sebelumnya'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.chevron_left_rounded, size: 22),
             ),
@@ -192,7 +201,10 @@ class ScheduleCalendar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    DateFormat('MMMM yyyy', 'id_ID').format(displayedMonth),
+                    DateFormat(
+                      'MMMM yyyy',
+                      Localizations.localeOf(context).toString(),
+                    ).format(displayedMonth),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -205,7 +217,7 @@ class ScheduleCalendar extends StatelessWidget {
             ),
             IconButton(
               onPressed: isAtMaximumMonth ? null : () => onMonthOffset(1),
-              tooltip: 'Bulan berikutnya',
+              tooltip: VibrLocalizations.text(context, 'Bulan berikutnya'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.chevron_right_rounded, size: 22),
             ),
@@ -217,7 +229,7 @@ class ScheduleCalendar extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    weekday,
+                    VibrLocalizations.text(context, weekday),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11,
@@ -272,11 +284,8 @@ class ScheduleCalendar extends StatelessWidget {
                             ? Theme.of(context).colorScheme.onPrimary
                             : isInMonth
                             ? Theme.of(context).colorScheme.onSurface
-                            : Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant.withValues(
-                                alpha: 0.45,
-                              ),
+                            : Theme.of(context).colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.45),
                         fontSize: 12,
                         fontWeight: isSelected
                             ? FontWeight.w700

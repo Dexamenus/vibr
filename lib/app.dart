@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/models/app_models.dart';
+import 'core/localization/vibr_localizations.dart';
 import 'core/state/app_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_flow.dart';
@@ -12,6 +13,7 @@ import 'features/home/home_screen.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/posts/post_detail_screen.dart';
 import 'features/profile/profile_screen.dart';
+import 'features/posts/published_posts_screen.dart';
 import 'features/schedule/schedule_post_list_screen.dart';
 import 'features/schedule/schedule_screen.dart';
 import 'shared/widgets/app_bottom_navigation.dart';
@@ -23,18 +25,24 @@ class VibrApp extends StatefulWidget {
   State<VibrApp> createState() => _VibrAppState();
 }
 
-class _VibrAppState extends State<VibrApp> {
+class _VibrAppState extends State<VibrApp> with WidgetsBindingObserver {
   late final AppController _controller = AppController();
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.system;
+  String _accentName = 'Ungu';
+  Locale _locale = const Locale('en', 'US');
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _updateAppAppearance();
+    _updateSystemUi(_themeMode);
     _loadThemeMode();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
@@ -42,21 +50,49 @@ class _VibrAppState extends State<VibrApp> {
   Future<void> _loadThemeMode() async {
     final preferences = await SharedPreferences.getInstance();
     final storedMode = preferences.getString('vibr.theme_mode');
+    final storedAccent = preferences.getString('vibr.accent_name');
+    final storedLanguage = preferences.getString('vibr.language');
     final themeMode = switch (storedMode) {
+      'dark' => ThemeMode.dark,
       'light' => ThemeMode.light,
       'system' => ThemeMode.system,
-      _ => ThemeMode.dark,
+      _ => ThemeMode.system,
     };
     if (!mounted) return;
     setState(() {
       _themeMode = themeMode;
+      _accentName = _validAccent(storedAccent);
+      _locale = storedLanguage == 'id'
+          ? const Locale('id', 'ID')
+          : const Locale('en', 'US');
     });
+    _updateAppAppearance();
     _updateSystemUi(themeMode);
+  }
+
+  String _validAccent(String? name) => switch (name) {
+    'Biru' || 'Mint' || 'Merah Muda' => name!,
+    _ => 'Ungu',
+  };
+
+  Brightness get _effectiveBrightness => switch (_themeMode) {
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.system =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+  };
+
+  void _updateAppAppearance() {
+    AppColors.setAppearance(
+      accentName: _accentName,
+      brightness: _effectiveBrightness,
+    );
   }
 
   Future<void> _setThemeMode(ThemeMode themeMode) async {
     setState(() {
       _themeMode = themeMode;
+      _updateAppAppearance();
     });
     _updateSystemUi(themeMode);
     final preferences = await SharedPreferences.getInstance();
@@ -68,6 +104,33 @@ class _VibrAppState extends State<VibrApp> {
     await preferences.setString('vibr.theme_mode', value);
   }
 
+  Future<void> _setAccentName(String accentName) async {
+    setState(() {
+      _accentName = _validAccent(accentName);
+      _updateAppAppearance();
+    });
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('vibr.accent_name', _accentName);
+  }
+
+  Future<void> _setLocale(Locale locale) async {
+    final language = locale.languageCode == 'id' ? 'id' : 'en';
+    setState(() {
+      _locale = language == 'id'
+          ? const Locale('id', 'ID')
+          : const Locale('en', 'US');
+    });
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('vibr.language', language);
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (_themeMode != ThemeMode.system) return;
+    setState(_updateAppAppearance);
+    _updateSystemUi(_themeMode);
+  }
+
   void _updateSystemUi(ThemeMode themeMode) {
     final brightness = switch (themeMode) {
       ThemeMode.light => Brightness.light,
@@ -76,9 +139,7 @@ class _VibrAppState extends State<VibrApp> {
         WidgetsBinding.instance.platformDispatcher.platformBrightness,
     };
     final isLight = brightness == Brightness.light;
-    final background = isLight
-        ? const Color(0xFFF6F5FA)
-        : AppColors.background;
+    final background = isLight ? const Color(0xFFF6F5FA) : AppColors.background;
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: background,
@@ -99,8 +160,8 @@ class _VibrAppState extends State<VibrApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
-      locale: const Locale('id', 'ID'),
-      supportedLocales: const [Locale('id', 'ID')],
+      locale: _locale,
+      supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -108,11 +169,16 @@ class _VibrAppState extends State<VibrApp> {
       ],
       home: AuthFlow(
         controller: _controller,
+        onLocaleChanged: _setLocale,
         appBuilder: (onSignOut) => _VibrHome(
           controller: _controller,
           onSignOut: onSignOut,
           themeMode: _themeMode,
           onThemeModeChanged: _setThemeMode,
+          accentName: _accentName,
+          onAccentChanged: _setAccentName,
+          locale: _locale,
+          onLocaleChanged: _setLocale,
         ),
       ),
     );
@@ -125,12 +191,20 @@ class _VibrHome extends StatefulWidget {
     required this.onSignOut,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.accentName,
+    required this.onAccentChanged,
+    required this.locale,
+    required this.onLocaleChanged,
   });
 
   final AppController controller;
   final Future<void> Function() onSignOut;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final String accentName;
+  final ValueChanged<String> onAccentChanged;
+  final Locale locale;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   State<_VibrHome> createState() => _VibrHomeState();
@@ -138,6 +212,7 @@ class _VibrHome extends StatefulWidget {
 
 class _VibrHomeState extends State<_VibrHome> {
   int _selectedIndex = 0;
+  InsightsTab _insightsTab = InsightsTab.overview;
   int _scheduleVersion = 0;
   int _createVersion = 0;
   DateTime? _selectedScheduleDate;
@@ -155,6 +230,13 @@ class _VibrHomeState extends State<_VibrHome> {
     setState(() {
       _editingPost = null;
       _selectedIndex = 2;
+    });
+  }
+
+  void _openInsights(InsightsTab tab) {
+    setState(() {
+      _insightsTab = tab;
+      _selectedIndex = 3;
     });
   }
 
@@ -199,7 +281,20 @@ class _VibrHomeState extends State<_VibrHome> {
   void _openPostDetail(SocialPost post) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => PostDetailScreen(post: post),
+        builder: (context) =>
+            PostDetailScreen(post: post, controller: widget.controller),
+      ),
+    );
+  }
+
+  void _openPublishedPosts() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => PublishedPostsScreen(
+          controller: widget.controller,
+          onPostTap: _openPostDetail,
+          onPostEdit: _editPost,
+        ),
       ),
     );
   }
@@ -233,6 +328,12 @@ class _VibrHomeState extends State<_VibrHome> {
                 HomeScreen(
                   controller: widget.controller,
                   onOpenScheduleList: () => _openScheduleList(),
+                  onOpenPublishedPosts: _openPublishedPosts,
+                  onOpenInsightsOverview: () =>
+                      _openInsights(InsightsTab.overview),
+                  onOpenInsightsComments: () =>
+                      _openInsights(InsightsTab.comments),
+                  onOpenProfile: () => _onNavigationSelected(4),
                   showBottomNavigation: false,
                   onNavigationSelected: _onNavigationSelected,
                   onOpenSchedule: () => _onNavigationSelected(1),
@@ -265,24 +366,28 @@ class _VibrHomeState extends State<_VibrHome> {
                   initialPost: _editingPost,
                   showBottomNavigation: false,
                 ),
-                const InsightsScreen(),
+                InsightsScreen(
+                  initialTab: _insightsTab,
+                  onTabChanged: (tab) => _insightsTab = tab,
+                ),
                 ProfileScreen(
                   onBack: () => _onNavigationSelected(0),
                   onSignOut: widget.onSignOut,
                   themeMode: widget.themeMode,
                   onThemeModeChanged: widget.onThemeModeChanged,
+                  accentName: widget.accentName,
+                  onAccentChanged: widget.onAccentChanged,
+                  locale: widget.locale,
+                  onLocaleChanged: widget.onLocaleChanged,
                 ),
               ],
             ),
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: AppBottomNavigation(
-          selectedIndex: _selectedIndex,
-          onSelected: _onNavigationSelected,
-        ),
+      bottomNavigationBar: AppBottomNavigation(
+        selectedIndex: _selectedIndex,
+        onSelected: _onNavigationSelected,
       ),
     );
   }

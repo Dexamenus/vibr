@@ -58,6 +58,42 @@ class SocialPost {
   }
 }
 
+class PostComment {
+  const PostComment({
+    required this.id,
+    required this.postId,
+    required this.author,
+    required this.message,
+    required this.createdAt,
+    this.handle,
+    this.sentiment = CommentSentiment.positive,
+  });
+
+  final String id;
+  final String postId;
+  final String author;
+  final String message;
+  final DateTime createdAt;
+  final String? handle;
+  final CommentSentiment sentiment;
+}
+
+class PostCommentReply {
+  const PostCommentReply({
+    required this.id,
+    required this.commentId,
+    required this.author,
+    required this.message,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String commentId;
+  final String author;
+  final String message;
+  final DateTime createdAt;
+}
+
 class PostDraft {
   const PostDraft({
     required this.prompt,

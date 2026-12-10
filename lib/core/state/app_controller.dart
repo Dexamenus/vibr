@@ -29,6 +29,22 @@ class AppController extends ChangeNotifier {
         status: PostStatus.scheduled,
         format: 'Gambar 1:1',
       ),
+      SocialPost(
+        id: 'post-recent-instagram',
+        caption: 'Ruang kecil untuk ide-ide besar. ✨',
+        platform: 'Instagram',
+        scheduledAt: DateTime.now().subtract(const Duration(days: 1)),
+        status: PostStatus.published,
+        format: 'Gambar 1:1',
+      ),
+      SocialPost(
+        id: 'post-recent-facebook',
+        caption: 'Kreasi minggu ini, dibuat dengan penuh warna.',
+        platform: 'Facebook',
+        scheduledAt: DateTime.now().subtract(const Duration(days: 5)),
+        status: PostStatus.published,
+        format: 'Karosel',
+      ),
     ];
     _comments = [
       SocialComment(
@@ -78,10 +94,32 @@ class AppController extends ChangeNotifier {
         receivedAt: DateTime(2026, 10, 30, 14),
       ),
     ];
+    _postComments = [
+      PostComment(
+        id: 'post-comment-recent-1',
+        postId: 'post-recent-instagram',
+        author: 'Maya Putri',
+        handle: '@mayaputri',
+        message: 'Warna dan komposisinya cantik sekali!',
+        createdAt: DateTime.now().subtract(const Duration(hours: 5)),
+      ),
+      PostComment(
+        id: 'post-comment-recent-2',
+        postId: 'post-recent-facebook',
+        author: 'Andi K.',
+        handle: '@andikreatif',
+        message: 'Boleh tahu inspirasi di balik desain ini?',
+        createdAt: DateTime.now().subtract(const Duration(days: 4)),
+        sentiment: CommentSentiment.question,
+      ),
+    ];
+    _postCommentReplies = [];
   }
 
   late List<SocialPost> _posts;
   late List<SocialComment> _comments;
+  late List<PostComment> _postComments;
+  late List<PostCommentReply> _postCommentReplies;
   String brandName = 'Zahira Studio';
   String brandIndustry = 'Belum dipilih';
   Uint8List? brandImageBytes;
@@ -93,6 +131,85 @@ class AppController extends ChangeNotifier {
   }
 
   List<SocialComment> get comments => List.unmodifiable(_comments);
+
+  List<SocialPost> publishedPostsBetween(
+    DateTime start,
+    DateTime end, {
+    String? platform,
+  }) =>
+      posts
+          .where(
+            (post) =>
+                post.status == PostStatus.published &&
+                !post.scheduledAt.isBefore(start) &&
+                !post.scheduledAt.isAfter(end) &&
+                (platform == null || post.targetPlatforms.contains(platform)),
+          )
+          .toList()
+        ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+
+  List<PostComment> commentsForPost(String postId) => List.unmodifiable(
+    _postComments.where((comment) => comment.postId == postId).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+  );
+
+  List<PostCommentReply> repliesForPostComment(String commentId) =>
+      List.unmodifiable(
+        _postCommentReplies
+            .where((reply) => reply.commentId == commentId)
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+      );
+
+  void addPostComment({
+    required String postId,
+    required String author,
+    required String message,
+    String? handle,
+  }) {
+    final trimmedMessage = message.trim();
+    if (trimmedMessage.isEmpty) {
+      throw ArgumentError.value(message, 'message', 'Must not be empty.');
+    }
+    if (!_posts.any((post) => post.id == postId)) {
+      throw StateError('Cannot comment on a post that does not exist.');
+    }
+    _postComments.add(
+      PostComment(
+        id: 'post-comment-${DateTime.now().microsecondsSinceEpoch}',
+        postId: postId,
+        author: author,
+        handle: handle,
+        message: trimmedMessage,
+        createdAt: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void addPostCommentReply({
+    required String commentId,
+    required String author,
+    required String message,
+  }) {
+    final trimmedMessage = message.trim();
+    if (trimmedMessage.isEmpty) {
+      throw ArgumentError.value(message, 'message', 'Must not be empty.');
+    }
+    if (!_postComments.any((comment) => comment.id == commentId)) {
+      throw StateError('Cannot reply to a comment that does not exist.');
+    }
+    _postCommentReplies.add(
+      PostCommentReply(
+        id: 'post-comment-reply-${DateTime.now().microsecondsSinceEpoch}',
+        commentId: commentId,
+        author: author,
+        message: trimmedMessage,
+        createdAt: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
 
   List<SocialPost> postsOn(DateTime day) => posts
       .where(

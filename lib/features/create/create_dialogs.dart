@@ -22,7 +22,12 @@ class _CaptionPromptDialogState extends State<_CaptionPromptDialog> {
   void _submit() {
     final prompt = _controller.text.trim();
     if (prompt.isEmpty) {
-      setState(() => _error = 'Masukkan topik atau ide untuk melanjutkan.');
+      setState(
+        () => _error = VibrLocalizations.text(
+          context,
+          'Masukkan topik atau ide untuk melanjutkan.',
+        ),
+      );
       return;
     }
     Navigator.of(context).pop(prompt);
@@ -30,8 +35,9 @@ class _CaptionPromptDialogState extends State<_CaptionPromptDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Dialog(
-      backgroundColor: AppColors.surfaceRaised,
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
@@ -40,18 +46,21 @@ class _CaptionPromptDialogState extends State<_CaptionPromptDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Jelaskan ide caption',
+            Text(
+              VibrLocalizations.text(context, 'Jelaskan ide caption'),
               style: TextStyle(
-                color: Colors.white,
+                color: theme.colorScheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Caption ini ingin membahas apa?',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            Text(
+              VibrLocalizations.text(
+                context,
+                'Caption ini ingin membahas apa?',
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -61,19 +70,22 @@ class _CaptionPromptDialogState extends State<_CaptionPromptDialog> {
               minLines: 3,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: theme.textTheme.bodyLarge?.copyWith(fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'Contoh: koleksi musim semi terbaru',
+                hintText: VibrLocalizations.text(
+                  context,
+                  'Contoh: koleksi musim semi terbaru',
+                ),
                 errorText: _error,
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: theme.colorScheme.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: theme.dividerColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: theme.dividerColor),
                 ),
               ),
             ),
@@ -83,13 +95,13 @@ class _CaptionPromptDialogState extends State<_CaptionPromptDialog> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Batal'),
+                  child: Text(VibrLocalizations.text(context, 'Batal')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
                   key: const ValueKey('generate-from-prompt'),
                   onPressed: _submit,
-                  child: const Text('Buat'),
+                  child: Text(VibrLocalizations.text(context, 'Buat')),
                 ),
               ],
             ),
@@ -105,8 +117,9 @@ class _PublishOptionsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Dialog(
-      backgroundColor: AppColors.surfaceRaised,
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
@@ -116,11 +129,14 @@ class _PublishOptionsDialog extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Terbitkan sekarang atau jadwalkan?',
+                    VibrLocalizations.text(
+                      context,
+                      'Terbitkan sekarang atau jadwalkan?',
+                    ),
                     style: TextStyle(
-                      color: Colors.white,
+                      color: theme.colorScheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -128,7 +144,7 @@ class _PublishOptionsDialog extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  tooltip: 'Tutup',
+                  tooltip: VibrLocalizations.text(context, 'Tutup'),
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.cancel_outlined, size: 18),
                 ),
@@ -136,7 +152,7 @@ class _PublishOptionsDialog extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             PrimaryButton(
-              label: 'Terbitkan sekarang',
+              label: VibrLocalizations.text(context, 'Terbitkan sekarang'),
               showIcon: false,
               onPressed: () => Navigator.pop(context, _PublishAction.postNow),
             ),
@@ -148,13 +164,13 @@ class _PublishOptionsDialog extends StatelessWidget {
                 onPressed: () =>
                     Navigator.pop(context, _PublishAction.schedule),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: AppColors.border),
+                  foregroundColor: theme.colorScheme.onSurface,
+                  side: BorderSide(color: theme.dividerColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text('Jadwalkan'),
+                child: Text(VibrLocalizations.text(context, 'Jadwalkan')),
               ),
             ),
           ],

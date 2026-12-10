@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -101,9 +102,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => Center(
+          builder: (context, constraints) => Align(
+            alignment: Alignment.topCenter,
             child: SizedBox(
               width: constraints.maxWidth.clamp(0, 760).toDouble(),
+              height: constraints.maxHeight,
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   constraints.maxWidth < 420 ? 16 : 24,
@@ -174,17 +177,22 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: Theme.of(context).colorScheme.surface,
-            title: const Text('Hapus postingan?'),
-            content: const Text('Postingan ini akan dihapus dari jadwal.'),
+            title: Text(VibrLocalizations.text(context, 'Hapus postingan?')),
+            content: Text(
+              VibrLocalizations.text(
+                context,
+                'Postingan ini akan dihapus dari jadwal.',
+              ),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Batal'),
+                child: Text(VibrLocalizations.text(context, 'Batal')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text(
-                  'Hapus',
+                child: Text(
+                  VibrLocalizations.text(context, 'Hapus'),
                   style: TextStyle(color: AppColors.red),
                 ),
               ),
@@ -205,7 +213,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       children: [
         Expanded(
           child: Text(
-            'Jadwal',
+            VibrLocalizations.text(context, 'Jadwal'),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 22,
@@ -216,7 +224,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ),
         IconButton(
           onPressed: widget.onCreate,
-          tooltip: 'Tambah postingan terjadwal',
+          tooltip: VibrLocalizations.text(
+            context,
+            'Tambah postingan terjadwal',
+          ),
           style: IconButton.styleFrom(
             backgroundColor: AppColors.accent,
             foregroundColor: Colors.white,
@@ -234,7 +245,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       children: [
         Expanded(
           child: Text(
-            DateFormat('EEEE, d MMMM', 'id_ID').format(_selectedDay),
+            DateFormat(
+              'EEEE, d MMMM',
+              Localizations.localeOf(context).toString(),
+            ).format(_selectedDay),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 15,
@@ -243,7 +257,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ),
         ),
         Text(
-          '$postCount Postingan',
+          '$postCount ${VibrLocalizations.text(context, 'Postingan')}',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 11,

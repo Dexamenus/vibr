@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 
@@ -94,6 +95,7 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final title = switch (_stage) {
       _RemovalStage.upload => 'Hapus BG',
       _RemovalStage.processing => 'Penghapus latar',
@@ -101,23 +103,30 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
     };
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         leading: IconButton(
           key: const ValueKey('remove-bg-back'),
-          tooltip: 'Kembali',
+          tooltip: VibrLocalizations.text(context, 'Kembali'),
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
         ),
         titleSpacing: 0,
-        title: Text(title, style: const TextStyle(fontSize: 18)),
+        title: Text(
+          VibrLocalizations.text(context, title),
+          style: theme.textTheme.titleMedium,
+        ),
         actions: [
           IconButton(
             key: const ValueKey('remove-bg-close'),
-            tooltip: 'Tutup',
+            tooltip: VibrLocalizations.text(context, 'Tutup'),
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close, size: 20),
+            icon: Icon(
+              Icons.close,
+              size: 20,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
         ],
       ),
@@ -178,16 +187,13 @@ class _UploadStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        const Text(
-          'Unggah gambar',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
+        Text(
+          VibrLocalizations.text(context, 'Unggah gambar'),
+          style: theme.textTheme.titleSmall,
         ),
         const SizedBox(height: 10),
         InkWell(
@@ -200,7 +206,7 @@ class _UploadStage extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 128),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: imageBytes == null
@@ -216,11 +222,13 @@ class _UploadStage extends StatelessWidget {
                           Container(
                             width: 40,
                             height: 40,
-                            decoration: const BoxDecoration(
-                              color: AppColors.accentSoft,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.12,
+                              ),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.file_upload_outlined,
                               color: AppColors.accent,
                               size: 20,
@@ -228,20 +236,26 @@ class _UploadStage extends StatelessWidget {
                           ),
                         const SizedBox(height: 9),
                         Text(
-                          isPickingImage
-                              ? 'Membuka gambar...'
-                              : 'Pilih file untuk diunggah',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          VibrLocalizations.text(
+                            context,
+                            isPickingImage
+                                ? 'Membuka gambar...'
+                                : 'Pilih file untuk diunggah',
+                          ),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'JPG, PNG, atau WEBP · Maks. 10 MB',
+                        Text(
+                          VibrLocalizations.text(
+                            context,
+                            'JPG, PNG, atau WEBP · Maks. 10 MB',
+                          ),
                           style: TextStyle(
-                            color: AppColors.muted,
+                            color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 10,
                           ),
                         ),
@@ -261,17 +275,21 @@ class _UploadStage extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          imageName ?? 'Gambar dipilih',
+                          imageName ??
+                              VibrLocalizations.text(context, 'Gambar dipilih'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 11,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Ketuk untuk memilih gambar lain',
+                        Text(
+                          VibrLocalizations.text(
+                            context,
+                            'Ketuk untuk memilih gambar lain',
+                          ),
                           style: TextStyle(
                             color: AppColors.accent,
                             fontSize: 10,
@@ -287,24 +305,27 @@ class _UploadStage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: theme.dividerColor),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.info_outline_rounded,
                   size: 17,
-                  color: AppColors.muted,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
                 SizedBox(width: 9),
                 Expanded(
                   child: Text(
-                    'Pilih foto produk atau objek dengan subjek yang terlihat jelas.',
+                    VibrLocalizations.text(
+                      context,
+                      'Pilih foto produk atau objek dengan subjek yang terlihat jelas.',
+                    ),
                     style: TextStyle(
-                      color: AppColors.muted,
+                      color: theme.colorScheme.onSurfaceVariant,
                       fontSize: 11,
                       height: 1.45,
                     ),
@@ -324,6 +345,7 @@ class _ProcessingStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -332,24 +354,27 @@ class _ProcessingStage extends StatelessWidget {
           height: 220,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [
-                AppColors.surface,
-                AppColors.surfaceRaised,
-                AppColors.surface,
+                theme.colorScheme.surface,
+                theme.colorScheme.surfaceContainerHighest,
+                theme.colorScheme.surface,
               ],
               stops: [0.2, 0.5, 0.8],
             ),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: theme.dividerColor),
           ),
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.auto_awesome, color: AppColors.accent, size: 22),
               SizedBox(height: 12),
               Text(
-                'Sedang memproses...',
-                style: TextStyle(color: Colors.white, fontSize: 13),
+                VibrLocalizations.text(context, 'Sedang memproses...'),
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontSize: 13,
+                ),
               ),
               SizedBox(height: 14),
               SizedBox(
@@ -357,14 +382,20 @@ class _ProcessingStage extends StatelessWidget {
                 child: LinearProgressIndicator(
                   minHeight: 3,
                   borderRadius: BorderRadius.all(Radius.circular(3)),
-                  backgroundColor: AppColors.border,
+                  backgroundColor: theme.dividerColor,
                 ),
               ),
               SizedBox(height: 15),
               Text(
-                'Pratinjau demo · pemrosesan otomatis belum aktif',
+                VibrLocalizations.text(
+                  context,
+                  'Pratinjau demo · pemrosesan otomatis belum aktif',
+                ),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, fontSize: 10),
+                style: TextStyle(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 10,
+                ),
               ),
             ],
           ),
@@ -386,6 +417,7 @@ class _ResultStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
@@ -396,7 +428,7 @@ class _ResultStage extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const _Checkerboard(),
+                _Checkerboard(isLight: theme.brightness == Brightness.light),
                 Image.memory(imageBytes, fit: BoxFit.contain),
               ],
             ),
@@ -406,11 +438,11 @@ class _ResultStage extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: theme.dividerColor),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
@@ -421,9 +453,12 @@ class _ResultStage extends StatelessWidget {
               SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Ini pratinjau antarmuka. Gambar belum diproses dan latarnya belum dihapus.',
+                  VibrLocalizations.text(
+                    context,
+                    'Ini pratinjau antarmuka. Gambar belum diproses dan latarnya belum dihapus.',
+                  ),
                   style: TextStyle(
-                    color: AppColors.muted,
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.45,
                   ),
@@ -437,7 +472,7 @@ class _ResultStage extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onChooseAnother,
             icon: const Icon(Icons.refresh_rounded, size: 17),
-            label: const Text('Pilih gambar lain'),
+            label: Text(VibrLocalizations.text(context, 'Pilih gambar lain')),
           ),
         ),
       ],
@@ -446,11 +481,13 @@ class _ResultStage extends StatelessWidget {
 }
 
 class _Checkerboard extends StatelessWidget {
-  const _Checkerboard();
+  const _Checkerboard({required this.isLight});
+
+  final bool isLight;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _CheckerboardPainter());
+    return CustomPaint(painter: _CheckerboardPainter(isLight: isLight));
   }
 }
 
@@ -469,6 +506,7 @@ class _BottomAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (stage == _RemovalStage.processing) {
       return const SizedBox(height: 16);
     }
@@ -490,12 +528,14 @@ class _BottomAction extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.accent,
             disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.48),
-            foregroundColor: Colors.white,
+            foregroundColor: colors.onPrimary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(11),
             ),
           ),
-          child: Text(isResult ? 'Unduh' : 'Mulai Hapus'),
+          child: Text(
+            VibrLocalizations.text(context, isResult ? 'Unduh' : 'Mulai Hapus'),
+          ),
         ),
       ),
     );
@@ -534,11 +574,17 @@ class _DashedBorderPainter extends CustomPainter {
 }
 
 class _CheckerboardPainter extends CustomPainter {
+  const _CheckerboardPainter({required this.isLight});
+
+  final bool isLight;
+
   @override
   void paint(Canvas canvas, Size size) {
     const tileSize = 18.0;
-    final light = Paint()..color = const Color(0xFF3B3942);
-    final dark = Paint()..color = const Color(0xFF29272F);
+    final light = Paint()
+      ..color = isLight ? const Color(0xFFFFFFFF) : const Color(0xFF3B3942);
+    final dark = Paint()
+      ..color = isLight ? const Color(0xFFE4E2E9) : const Color(0xFF29272F);
 
     for (var row = 0; row * tileSize < size.height; row++) {
       for (var column = 0; column * tileSize < size.width; column++) {
@@ -552,5 +598,6 @@ class _CheckerboardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CheckerboardPainter oldDelegate) => false;
+  bool shouldRepaint(_CheckerboardPainter oldDelegate) =>
+      isLight != oldDelegate.isLight;
 }

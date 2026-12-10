@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/social_platform_icon.dart';
@@ -35,9 +36,7 @@ class SchedulePostTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: Theme.of(
-                context,
-              ).dividerColor.withValues(alpha: 0.65),
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.65),
             ),
           ),
           child: Row(
@@ -70,7 +69,9 @@ class SchedulePostTile extends StatelessWidget {
                           child: Text(
                             post.targetPlatforms.join(' · '),
                             style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontSize: 10,
                             ),
                           ),
@@ -85,8 +86,8 @@ class SchedulePostTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            post.status.label,
-                            style: const TextStyle(
+                            VibrLocalizations.text(context, post.status.label),
+                            style: TextStyle(
                               color: AppColors.teal,
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
@@ -109,8 +110,11 @@ class SchedulePostTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      DateFormat('HH.mm', 'id_ID').format(post.scheduledAt),
-                      style: const TextStyle(
+                      DateFormat(
+                        'HH.mm',
+                        Localizations.localeOf(context).toString(),
+                      ).format(post.scheduledAt),
+                      style: TextStyle(
                         color: AppColors.accent,
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
@@ -122,25 +126,34 @@ class SchedulePostTile extends StatelessWidget {
               if (showMenu)
                 PopupMenuButton<SchedulePostAction>(
                   key: ValueKey('post-options-${post.id}'),
-                  tooltip: 'Opsi postingan',
+                  tooltip: VibrLocalizations.text(context, 'Opsi postingan'),
                   onSelected: onMenuAction,
                   icon: Icon(
                     Icons.more_horiz_rounded,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 19,
                   ),
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(
                       value: SchedulePostAction.details,
-                      child: Text('Lihat detail postingan'),
+                      child: Text(
+                        VibrLocalizations.text(
+                          context,
+                          'Lihat detail postingan',
+                        ),
+                      ),
                     ),
                     PopupMenuItem(
                       value: SchedulePostAction.edit,
-                      child: Text('Edit postingan'),
+                      child: Text(
+                        VibrLocalizations.text(context, 'Edit postingan'),
+                      ),
                     ),
                     PopupMenuItem(
                       value: SchedulePostAction.delete,
-                      child: Text('Hapus postingan'),
+                      child: Text(
+                        VibrLocalizations.text(context, 'Hapus postingan'),
+                      ),
                     ),
                   ],
                 ),

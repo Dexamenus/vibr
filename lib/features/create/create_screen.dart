@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/show_demo_message.dart';
+import '../../shared/widgets/surface_card.dart';
 part 'create_dialogs.dart';
 part 'create_date_time_picker.dart';
 part 'create_form_widgets.dart';
@@ -44,6 +46,7 @@ class _CreateScreenState extends State<CreateScreen> {
       '#IdeSegar #Desain';
 
   late final TextEditingController _captionController;
+  String _defaultCaption = _sampleCaption;
   late DateTime _scheduledAt;
   late String _format;
   late final Set<String> _platforms;
@@ -75,6 +78,18 @@ class _CreateScreenState extends State<CreateScreen> {
     _scheduledAt =
         post?.scheduledAt ??
         DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 9);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final localizedCaption = VibrLocalizations.text(context, _sampleCaption);
+    if (widget.initialPost == null &&
+        _captionController.text == _defaultCaption &&
+        localizedCaption != _defaultCaption) {
+      _captionController.text = localizedCaption;
+      _defaultCaption = localizedCaption;
+    }
   }
 
   @override
@@ -180,8 +195,8 @@ class _CreateScreenState extends State<CreateScreen> {
     final capitalizedTopic = '${topic[0].toUpperCase()}${topic.substring(1)}';
     _captionController.text =
         '$capitalizedTopic ✨\n\n'
-        'Sedikit inspirasi untuk harimu.\n'
-        '#IdeSegar';
+        '${VibrLocalizations.text(context, 'Sedikit inspirasi untuk harimu.')}\n'
+        '${VibrLocalizations.text(context, '#IdeSegar')}';
     showDemoMessage(context, 'Caption dibuat dari prompt kamu.');
   }
 
@@ -206,29 +221,107 @@ class _CreateScreenState extends State<CreateScreen> {
                   children: [
                     _buildHeader(),
                     const SizedBox(height: 18),
-                    _buildArtworkPicker(),
+                    SurfaceCard(
+                      padding: const EdgeInsets.all(14),
+                      child: _buildArtworkPicker(),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        onPressed: _generateCaption,
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                        label: Text(
+                          VibrLocalizations.text(context, 'Buat caption'),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          side: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 14),
-                    PrimaryButton(
-                      label: 'Buat caption',
-                      icon: Icons.auto_awesome_rounded,
-                      onPressed: _generateCaption,
+                    SurfaceCard(
+                      padding: const EdgeInsets.all(16),
+                      child: _buildCaptionField(),
                     ),
                     const SizedBox(height: 16),
-                    _buildCaptionField(),
-                    const SizedBox(height: 16),
-                    _buildFormatPicker(),
-                    const SizedBox(height: 16),
-                    _buildPlatformPicker(),
-                    const SizedBox(height: 16),
-                    _buildDateTimeSelector(),
-                    const SizedBox(height: 16),
-                    PrimaryButton(
-                      label: widget.initialPost == null
-                          ? 'Jadwalkan'
-                          : 'Simpan perubahan',
-                      icon: Icons.calendar_month_rounded,
-                      onPressed: _showSchedulePrompt,
+                    SurfaceCard(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildFormatPicker(),
+                          const SizedBox(height: 16),
+                          Divider(
+                            height: 1,
+                            color: Theme.of(context).dividerColor,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildPlatformPicker(),
+                          const SizedBox(height: 16),
+                          Divider(
+                            height: 1,
+                            color: Theme.of(context).dividerColor,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildDateTimeSelector(),
+                        ],
+                      ),
                     ),
+                    const SizedBox(height: 18),
+                    if (widget.initialPost == null)
+                      PrimaryButton(
+                        label: VibrLocalizations.text(context, 'Jadwalkan'),
+                        icon: Icons.calendar_month_rounded,
+                        onPressed: _showSchedulePrompt,
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 54,
+                              child: OutlinedButton(
+                                key: const ValueKey('cancel-edit-post'),
+                                onPressed: () => widget.onNavigationSelected(1),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  side: BorderSide(
+                                    color: Theme.of(context).dividerColor,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                child: Text(
+                                  VibrLocalizations.text(context, 'Batal'),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: PrimaryButton(
+                              label: VibrLocalizations.text(
+                                context,
+                                'Simpan perubahan',
+                              ),
+                              icon: Icons.save_outlined,
+                              onPressed: _showSchedulePrompt,
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -249,17 +342,37 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Widget _buildHeader() {
-    return Text(
-      widget.initialPost == null ? 'Jadwal Baru' : 'Edit Postingan',
-      style: TextStyle(
-        color: Theme.of(context).colorScheme.onSurface,
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-      ),
+    final theme = Theme.of(context);
+    final isEditing = widget.initialPost != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          VibrLocalizations.text(
+            context,
+            isEditing ? 'Edit Postingan' : 'Jadwal Baru',
+          ),
+          style: theme.textTheme.titleLarge?.copyWith(fontSize: 22),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          isEditing
+              ? VibrLocalizations.text(
+                  context,
+                  'Perbarui media, caption, dan waktu publikasi.',
+                )
+              : VibrLocalizations.text(
+                  context,
+                  'Siapkan media, caption, dan waktu publikasi.',
+                ),
+          style: theme.textTheme.bodyMedium,
+        ),
+      ],
     );
   }
 
   Widget _buildArtworkPicker() {
+    final theme = Theme.of(context);
     return Row(
       children: [
         ClipRRect(
@@ -284,10 +397,11 @@ class _CreateScreenState extends State<CreateScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _imageName ?? 'Dari kreasimu · 1 gambar',
+                _imageName ??
+                    VibrLocalizations.text(context, 'Dari kreasimu · 1 gambar'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 9),
               Wrap(
@@ -295,13 +409,16 @@ class _CreateScreenState extends State<CreateScreen> {
                 runSpacing: 8,
                 children: [
                   _SmallActionButton(
-                    label: 'Koleksi',
+                    label: VibrLocalizations.text(context, 'Koleksi'),
                     onPressed: () => showDemoMessage(
                       context,
                       'Koleksi media kamu siap digunakan.',
                     ),
                   ),
-                  _SmallActionButton(label: 'Unggah', onPressed: _pickImage),
+                  _SmallActionButton(
+                    label: VibrLocalizations.text(context, 'Unggah'),
+                    onPressed: _pickImage,
+                  ),
                 ],
               ),
             ],
@@ -312,12 +429,13 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Widget _buildCaptionField() {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Caption · Ketuk untuk mengedit',
-          style: TextStyle(color: Colors.white, fontSize: 12),
+        Text(
+          VibrLocalizations.text(context, 'Caption · Ketuk untuk mengedit'),
+          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -325,26 +443,22 @@ class _CreateScreenState extends State<CreateScreen> {
           controller: _captionController,
           minLines: 3,
           maxLines: 5,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            height: 1.4,
-          ),
+          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 12, height: 1.4),
           decoration: InputDecoration(
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: theme.colorScheme.surface,
             contentPadding: const EdgeInsets.all(14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: theme.dividerColor),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: theme.dividerColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.accent),
+              borderSide: BorderSide(color: AppColors.accent),
             ),
           ),
         ),
@@ -353,13 +467,14 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Widget _buildFormatPicker() {
+    final theme = Theme.of(context);
     final formats = {'Postingan', 'Video pendek', 'Cerita', _format}.toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Jenis konten',
-          style: TextStyle(color: Colors.white, fontSize: 12),
+        Text(
+          VibrLocalizations.text(context, 'Jenis konten'),
+          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -367,7 +482,10 @@ class _CreateScreenState extends State<CreateScreen> {
           children: [
             for (final format in formats)
               _ChoicePill(
-                label: format,
+                label: VibrLocalizations.text(
+                  context,
+                  format == 'Postingan' ? 'Post' : format,
+                ),
                 selected: _format == format,
                 onTap: () => setState(() => _format = format),
               ),
@@ -378,20 +496,21 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Widget _buildPlatformPicker() {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Platform',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+                VibrLocalizations.text(context, 'Platform'),
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
               ),
             ),
             Text(
-              '${_platforms.length} dipilih',
-              style: const TextStyle(color: AppColors.muted, fontSize: 10),
+              '${_platforms.length} ${VibrLocalizations.text(context, 'dipilih')}',
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
             ),
           ],
         ),
@@ -415,26 +534,27 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Widget _buildDateTimeSelector() {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Tanggal & waktu',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+                VibrLocalizations.text(context, 'Tanggal & waktu'),
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
               ),
             ),
             Text(
-              'WIB (UTC+7)',
-              style: const TextStyle(color: AppColors.muted, fontSize: 10),
+              VibrLocalizations.text(context, 'WIB (UTC+7)'),
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
             ),
           ],
         ),
         const SizedBox(height: 7),
         Material(
-          color: AppColors.surface,
+          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             key: const ValueKey('open-date-time-picker'),
@@ -444,7 +564,7 @@ class _CreateScreenState extends State<CreateScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_month_rounded,
                     color: AppColors.accent,
                     size: 17,
@@ -454,14 +574,14 @@ class _CreateScreenState extends State<CreateScreen> {
                     child: Text(
                       DateFormat(
                         'EEE, d MMM yyyy · HH.mm',
-                        'id_ID',
+                        Localizations.localeOf(context).toString(),
                       ).format(_scheduledAt),
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.edit_calendar_rounded,
-                    color: AppColors.muted,
+                    color: theme.colorScheme.onSurfaceVariant,
                     size: 16,
                   ),
                 ],

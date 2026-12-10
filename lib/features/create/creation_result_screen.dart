@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/creation_header.dart';
 import '../../shared/widgets/generated_artwork.dart';
@@ -109,7 +110,10 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                       children: [
                         // Header: tombol kembali dan tutup. Tutup (popUntil) langsung kembali ke halaman paling awal (Beranda).
                         CreationHeader(
-                          title: 'Hasil Karyamu',
+                          title: VibrLocalizations.text(
+                            context,
+                            'Hasil Karyamu',
+                          ),
                           onBack: () => Navigator.of(context).maybePop(),
                           onClose: () =>
                               Navigator.of(context)
@@ -219,20 +223,21 @@ class _CanvaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SizedBox(
       width: double.infinity,
       height: 48,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          backgroundColor: AppColors.surfaceRaised,
-          side: const BorderSide(color: AppColors.border),
+          foregroundColor: theme.colorScheme.onSurface,
+          backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          side: BorderSide(color: theme.dividerColor),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: const Text('Buat dengan Canva'),
+        child: Text(VibrLocalizations.text(context, 'Buat dengan Canva')),
       ),
     );
   }
@@ -252,21 +257,24 @@ class _BottomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       height: 54,
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: primary ? AppColors.accent : AppColors.surfaceRaised,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.surfaceRaised,
-          disabledForegroundColor: AppColors.muted,
+          backgroundColor: primary
+              ? colors.primary
+              : colors.surfaceContainerHighest,
+          foregroundColor: primary ? colors.onPrimary : colors.onSurface,
+          disabledBackgroundColor: colors.surfaceContainerHighest,
+          disabledForegroundColor: colors.onSurfaceVariant,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         ),
-        child: Text(label),
+        child: Text(VibrLocalizations.text(context, label)),
       ),
     );
   }
@@ -281,8 +289,9 @@ class _LoadingPreview extends StatefulWidget {
 }
 
 class _LoadingPreviewState extends State<_LoadingPreview>
-    // mixin: memberi 'detak' (ticker) yang dibutuhkan AnimationController.
-    with SingleTickerProviderStateMixin {
+        // mixin: memberi 'detak' (ticker) yang dibutuhkan AnimationController.
+        with
+        SingleTickerProviderStateMixin {
   // AnimationController: pengatur waktu animasi. ..repeat() membuatnya berulang terus.
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -297,12 +306,13 @@ class _LoadingPreviewState extends State<_LoadingPreview>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.border),
+          color: theme.colorScheme.surface,
+          border: Border.all(color: theme.dividerColor),
           borderRadius: BorderRadius.circular(20),
         ),
         // Stack: kilau animasi ditumpuk di belakang ikon dan teks.
@@ -321,7 +331,7 @@ class _LoadingPreviewState extends State<_LoadingPreview>
                       end: Alignment(-0.6 + t * 3.2, 0),
                       colors: [
                         Colors.transparent,
-                        Colors.white.withValues(alpha: 0.07),
+                        theme.colorScheme.onSurface.withValues(alpha: 0.07),
                         Colors.transparent,
                       ],
                     ),
@@ -329,7 +339,7 @@ class _LoadingPreviewState extends State<_LoadingPreview>
                 );
               },
             ),
-            const Column(
+            Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
@@ -339,13 +349,19 @@ class _LoadingPreviewState extends State<_LoadingPreview>
                 ),
                 SizedBox(height: 14),
                 Text(
-                  'Lagi mewujudkan idemu...',
-                  style: TextStyle(color: Colors.white, fontSize: 15),
+                  VibrLocalizations.text(context, 'Lagi mewujudkan idemu...'),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 15,
+                  ),
                 ),
                 SizedBox(height: 14),
                 Text(
-                  'Gambarmu lagi dibuat...',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                  VibrLocalizations.text(context, 'Gambarmu lagi dibuat...'),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -64,17 +65,22 @@ class _SchedulePostListScreenState extends State<SchedulePostListScreen> {
         final shouldDelete = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Hapus postingan?'),
-            content: const Text('Postingan ini akan dihapus dari jadwal.'),
+            title: Text(VibrLocalizations.text(context, 'Hapus postingan?')),
+            content: Text(
+              VibrLocalizations.text(
+                context,
+                'Postingan ini akan dihapus dari jadwal.',
+              ),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Batal'),
+                child: Text(VibrLocalizations.text(context, 'Batal')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text(
-                  'Hapus',
+                child: Text(
+                  VibrLocalizations.text(context, 'Hapus'),
                   style: TextStyle(color: AppColors.red),
                 ),
               ),
@@ -92,8 +98,8 @@ class _SchedulePostListScreenState extends State<SchedulePostListScreen> {
     final posts = _scheduledPosts;
     final date = widget.initialDate;
     final title = date == null
-        ? 'Postingan Terjadwal'
-        : 'Jadwal ${DateFormat('d MMMM yyyy', 'id_ID').format(date)}';
+        ? VibrLocalizations.text(context, 'Postingan Terjadwal')
+        : '${VibrLocalizations.text(context, 'Jadwal')} ${DateFormat('d MMMM yyyy', Localizations.localeOf(context).toString()).format(date)}';
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -118,7 +124,10 @@ class _SchedulePostListScreenState extends State<SchedulePostListScreen> {
                           Row(
                             children: [
                               IconButton(
-                                tooltip: 'Kembali',
+                                tooltip: VibrLocalizations.text(
+                                  context,
+                                  'Kembali',
+                                ),
                                 onPressed: () => Navigator.maybePop(context),
                                 icon: const Icon(Icons.arrow_back_rounded),
                               ),
@@ -140,8 +149,14 @@ class _SchedulePostListScreenState extends State<SchedulePostListScreen> {
                           const SizedBox(height: 8),
                           Text(
                             date == null
-                                ? 'Semua postingan yang menunggu untuk dipublikasikan.'
-                                : 'Postingan yang dijadwalkan pada tanggal ini.',
+                                ? VibrLocalizations.text(
+                                    context,
+                                    'Semua postingan yang menunggu untuk dipublikasikan.',
+                                  )
+                                : VibrLocalizations.text(
+                                    context,
+                                    'Postingan yang dijadwalkan pada tanggal ini.',
+                                  ),
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           const SizedBox(height: 20),
@@ -194,19 +209,22 @@ class _EmptyScheduleList extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Belum ada postingan terjadwal',
+            VibrLocalizations.text(context, 'Belum ada postingan terjadwal'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           Text(
-            'Buat postingan dan tentukan waktu publikasinya.',
+            VibrLocalizations.text(
+              context,
+              'Buat postingan dan tentukan waktu publikasinya.',
+            ),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 18),
           PrimaryButton(
-            label: 'Buat postingan',
+            label: VibrLocalizations.text(context, 'Buat postingan'),
             onPressed: () {
               Navigator.of(context).pop();
               onCreate();

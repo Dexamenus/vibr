@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
+
+import '../../../core/localization/vibr_localizations.dart';
 import '../../../shared/widgets/surface_card.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -10,209 +11,180 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  // State untuk menyimpan nilai toggle
   bool _isPublishingAlertsOn = true;
   bool _isCommentAlertsOn = false;
 
-  void _handlePublishingToggle(bool value) {
-    setState(() {
-      _isPublishingAlertsOn = value;
-    });
-  }
-
-  void _handleCommentToggle(bool value) {
-    setState(() {
-      _isCommentAlertsOn = value;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = (String value) => VibrLocalizations.text(context, value);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
+        backgroundColor: theme.scaffoldBackgroundColor,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          tooltip: t('Kembali'),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Notifikasi',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: Text(t('Notifikasi')),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        children: [
-          const Text(
-            'Pilih pembaruan apa yang ingin Anda terima.',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 32),
-
-          // Peringatan Aktivitas
-          const Text(
-            'Peringatan aktivitas',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SurfaceCard(
-            padding: EdgeInsets.zero,
-            child: Column(
+      body: LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: SizedBox(
+            width: constraints.maxWidth.clamp(0, 720).toDouble(),
+            child: ListView(
+              padding: EdgeInsets.symmetric(
+                horizontal: constraints.maxWidth < 420 ? 16 : 24,
+                vertical: 8,
+              ),
               children: [
-                _buildNotificationToggle(
-                  icon: Icons.notifications_none_outlined,
-                  title: 'Peringatan publikasi',
-                  subtitle: 'Dapatkan pembaruan tentang aktivitas publikasi agar Anda dapat memantau postingan Anda.',
-                  value: _isPublishingAlertsOn,
-                  onChanged: _handlePublishingToggle,
+                Text(
+                  t('Pilih pembaruan apa yang ingin Anda terima.'),
+                  style: theme.textTheme.bodyMedium,
                 ),
-                Divider(
-                  height: 1,
-                  color: AppColors.border.withValues(alpha: 0.5),
-                  indent: 16,
-                  endIndent: 16,
+                const SizedBox(height: 32),
+                Text(
+                  t('Peringatan aktivitas'),
+                  style: theme.textTheme.bodyMedium,
                 ),
-                _buildNotificationToggle(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Peringatan komentar',
-                  subtitle: 'Dapatkan notifikasi tentang komentar baru di akun yang terhubung.',
-                  value: _isCommentAlertsOn,
-                  onChanged: _handleCommentToggle,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Izin Perangkat
-          SurfaceCard(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.smartphone_outlined,
-                  color: AppColors.muted,
-                  size: 22,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
+                const SizedBox(height: 12),
+                SurfaceCard(
+                  padding: EdgeInsets.zero,
                   child: Column(
+                    children: [
+                      _NotificationToggle(
+                        icon: Icons.notifications_none_outlined,
+                        title: t('Peringatan publikasi'),
+                        subtitle: t(
+                          'Dapatkan pembaruan tentang aktivitas publikasi agar Anda dapat memantau postingan Anda.',
+                        ),
+                        value: _isPublishingAlertsOn,
+                        onChanged: (value) =>
+                            setState(() => _isPublishingAlertsOn = value),
+                      ),
+                      Divider(
+                        height: 1,
+                        color: theme.dividerColor.withValues(alpha: 0.5),
+                        indent: 16,
+                        endIndent: 16,
+                      ),
+                      _NotificationToggle(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        title: t('Peringatan komentar'),
+                        subtitle: t(
+                          'Dapatkan notifikasi tentang komentar baru di akun yang terhubung.',
+                        ),
+                        value: _isCommentAlertsOn,
+                        onChanged: (value) =>
+                            setState(() => _isCommentAlertsOn = value),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SurfaceCard(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Izin perangkat',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      Icon(
+                        Icons.smartphone_outlined,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        size: 22,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Pengaturan notifikasi perangkat Anda juga mengontrol pengiriman. Jika peringatan tidak muncul, pastikan notifikasi diizinkan untuk aplikasi ini.',
-                        style: TextStyle(
-                          color: AppColors.muted.withValues(alpha: 0.9),
-                          fontSize: 14,
-                          height: 1.4,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t('Izin perangkat'),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              t(
+                                'Pengaturan notifikasi perangkat Anda juga mengontrol pengiriman. Jika peringatan tidak muncul, pastikan notifikasi diizinkan untuk aplikasi ini.',
+                              ),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 24),
+                Text(
+                  t(
+                    'Mematikan peringatan hanya akan mengubah notifikasi. Itu tidak menghentikan publikasi atau komentar.',
+                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
-          // Teks Helper Bawah
-          const Text(
-            'Mematikan peringatan hanya akan mengubah notifikasi. Itu tidak menghentikan publikasi atau komentar.',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 13,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
+        ),
       ),
     );
   }
+}
 
-  // Widget helper untuk item toggle
-  Widget _buildNotificationToggle({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
+class _NotificationToggle extends StatelessWidget {
+  const _NotificationToggle({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = (String text) => VibrLocalizations.text(context, text);
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.muted, size: 22),
+          Icon(icon, color: theme.colorScheme.onSurfaceVariant, size: 22),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                Text(title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Column(
             children: [
               SizedBox(
-                height: 36, // Menyesuaikan tinggi agar sejajar
-                child: Switch(
-                  value: value,
-                  onChanged: onChanged,
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.accent,
-                  inactiveThumbColor: Colors.white,
-                  inactiveTrackColor: AppColors.border,
-                ),
+                height: 36,
+                child: Switch(value: value, onChanged: onChanged),
               ),
               const SizedBox(height: 4),
               Text(
-                value ? 'Aktif' : 'Nonaktif',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 12,
-                ),
+                t(value ? 'Aktif' : 'Nonaktif'),
+                style: theme.textTheme.bodySmall,
               ),
             ],
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
+
+import '../../../core/localization/vibr_localizations.dart';
 import '../../../shared/widgets/primary_button.dart';
 
 // --- Global UI Helpers untuk filter ---
@@ -10,8 +11,9 @@ class FilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
-      color: AppColors.surface,
+      color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(13),
       child: InkWell(
         onTap: onTap,
@@ -36,12 +38,14 @@ Widget sheetHeading(BuildContext context, String title, String subtitle) {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 17),
             ),
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 13),
             ),
           ],
         ),
@@ -56,11 +60,13 @@ Widget sheetHeading(BuildContext context, String title, String subtitle) {
 }
 
 Widget optionPill({
+  required BuildContext context,
   required String label,
   required bool selected,
   required VoidCallback onTap,
   bool expand = false,
 }) {
+  final theme = Theme.of(context);
   return InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(24),
@@ -69,22 +75,32 @@ Widget optionPill({
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: selected ? AppColors.surfaceRaised : Colors.transparent,
+        color: selected
+            ? theme.colorScheme.surfaceContainerHighest
+            : Colors.transparent,
         border: Border.all(
-          color: selected ? AppColors.accent : AppColors.border,
+          color: selected ? theme.colorScheme.primary : theme.dividerColor,
         ),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
-        mainAxisAlignment:
-            expand ? MainAxisAlignment.start : MainAxisAlignment.center,
+        mainAxisAlignment: expand
+            ? MainAxisAlignment.start
+            : MainAxisAlignment.center,
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
         children: [
           if (selected) ...[
-            const Icon(Icons.check_rounded, color: AppColors.accent, size: 16),
+            Icon(
+              Icons.check_rounded,
+              color: theme.colorScheme.primary,
+              size: 16,
+            ),
             const SizedBox(width: 7),
           ],
-          Text(label, style: const TextStyle(fontSize: 13)),
+          Text(
+            label,
+            style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 13),
+          ),
         ],
       ),
     ),
@@ -115,6 +131,7 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -127,15 +144,22 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: theme.dividerColor,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            sheetHeading(context, 'Filter analitik', 'Sesuaikan periode dan platform.'),
+            sheetHeading(
+              context,
+              VibrLocalizations.text(context, 'Filter analitik'),
+              VibrLocalizations.text(
+                context,
+                'Sesuaikan periode dan platform.',
+              ),
+            ),
             const SizedBox(height: 24),
-            const Text('Rentang waktu'),
+            Text(VibrLocalizations.text(context, 'Rentang waktu')),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -143,7 +167,8 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
               children: _periods
                   .map(
                     (days) => optionPill(
-                      label: '$days hari',
+                      context: context,
+                      label: '$days ${VibrLocalizations.text(context, 'hari')}',
                       selected: _days == days,
                       onTap: () => setState(() => _days = days),
                     ),
@@ -151,11 +176,11 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                   .toList(),
             ),
             const SizedBox(height: 24),
-            const Text('Platform sosial media'),
+            Text(VibrLocalizations.text(context, 'Platform sosial media')),
             const SizedBox(height: 5),
-            const Text(
-              'Pilih satu platform.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            Text(
+              VibrLocalizations.text(context, 'Pilih satu platform.'),
+              style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 12),
             Row(
@@ -167,6 +192,7 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                           right: platform == 'Instagram' ? 8 : 0,
                         ),
                         child: optionPill(
+                          context: context,
                           label: platform,
                           selected: _platform == platform,
                           onTap: () => setState(() => _platform = platform),
@@ -177,7 +203,7 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                   .toList(),
             ),
             const SizedBox(height: 24),
-            const Divider(color: AppColors.border),
+            Divider(color: theme.dividerColor),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -190,14 +216,15 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                         _platform = 'Instagram';
                       }),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: AppColors.surfaceRaised,
-                        side: const BorderSide(color: AppColors.border),
+                        foregroundColor: theme.colorScheme.onSurface,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                        side: BorderSide(color: theme.dividerColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                      child: const Text('Reset'),
+                      child: Text(VibrLocalizations.text(context, 'Reset')),
                     ),
                   ),
                 ),
@@ -211,13 +238,15 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                         platform: _platform,
                       )),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: Colors.white,
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                      child: const Text('Terapkan filter'),
+                      child: Text(
+                        VibrLocalizations.text(context, 'Terapkan filter'),
+                      ),
                     ),
                   ),
                 ),
@@ -244,9 +273,10 @@ class _CommentPlatformSheetState extends State<CommentPlatformSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -257,7 +287,7 @@ class _CommentPlatformSheetState extends State<CommentPlatformSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: theme.dividerColor,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -265,15 +295,21 @@ class _CommentPlatformSheetState extends State<CommentPlatformSheet> {
             const SizedBox(height: 18),
             sheetHeading(
               context,
-              'Filter platform',
-              'Pilih platform untuk menampilkan komentar.',
+              VibrLocalizations.text(context, 'Filter platform'),
+              VibrLocalizations.text(
+                context,
+                'Pilih platform untuk menampilkan komentar.',
+              ),
             ),
             const SizedBox(height: 20),
             for (final platform in ['All', 'Instagram', 'Facebook'])
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: optionPill(
-                  label: platform == 'All' ? 'Semua' : platform,
+                  context: context,
+                  label: platform == 'All'
+                      ? VibrLocalizations.text(context, 'Semua')
+                      : platform,
                   selected: _platform == platform,
                   onTap: () => setState(() => _platform = platform),
                   expand: true,
@@ -281,7 +317,7 @@ class _CommentPlatformSheetState extends State<CommentPlatformSheet> {
               ),
             const SizedBox(height: 10),
             PrimaryButton(
-              label: 'Terapkan filter',
+              label: VibrLocalizations.text(context, 'Terapkan filter'),
               icon: Icons.check_rounded,
               onPressed: () => Navigator.pop(context, _platform),
             ),

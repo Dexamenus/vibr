@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../shared/widgets/creation_header.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'creation_form.dart';
@@ -85,7 +86,7 @@ class _CreateWithAiScreenState extends State<CreateWithAiScreen> {
                     children: [
                       // Tombol utama. onPressed memanggil _generate.
                       PrimaryButton(
-                        label: 'Buat gambar',
+                        label: VibrLocalizations.text(context, 'Buat gambar'),
                         icon: Icons.auto_awesome_outlined,
                         onPressed: _generate,
                       ),

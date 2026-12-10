@@ -263,6 +263,88 @@ abstract final class InsightsDemoData {
     ),
   ];
 
+  static const topEngagementPosts = <TopEngagementPost>[
+    TopEngagementPost(
+      title: 'Kampanye warna cerah',
+      platform: 'Instagram',
+      contentType: 'Reels',
+      daysAgo: 2,
+      engagementRate: 12.8,
+      interactions: 1284,
+    ),
+    TopEngagementPost(
+      title: 'Inspirasi akhir pekan',
+      platform: 'Instagram',
+      contentType: 'Reels',
+      daysAgo: 10,
+      engagementRate: 10.2,
+      interactions: 942,
+    ),
+    TopEngagementPost(
+      title: 'Ruang kecil untuk ide besar',
+      platform: 'Instagram',
+      contentType: 'Post',
+      daysAgo: 3,
+      engagementRate: 11.6,
+      interactions: 946,
+    ),
+    TopEngagementPost(
+      title: 'Tips visual untuk brand',
+      platform: 'Instagram',
+      contentType: 'Post',
+      daysAgo: 13,
+      engagementRate: 9.7,
+      interactions: 812,
+    ),
+    TopEngagementPost(
+      title: 'Peluncuran koleksi baru',
+      platform: 'Facebook',
+      contentType: 'Reels',
+      daysAgo: 2,
+      engagementRate: 10.4,
+      interactions: 824,
+    ),
+    TopEngagementPost(
+      title: 'Panduan palet warna',
+      platform: 'Facebook',
+      contentType: 'Reels',
+      daysAgo: 9,
+      engagementRate: 9.2,
+      interactions: 721,
+    ),
+    TopEngagementPost(
+      title: 'Cerita di balik desain',
+      platform: 'Facebook',
+      contentType: 'Post',
+      daysAgo: 3,
+      engagementRate: 9.8,
+      interactions: 730,
+    ),
+    TopEngagementPost(
+      title: 'Kreasi minggu ini',
+      platform: 'Facebook',
+      contentType: 'Post',
+      daysAgo: 12,
+      engagementRate: 8.6,
+      interactions: 644,
+    ),
+  ];
+
+  static List<TopEngagementPost> topPosts({
+    required String platform,
+    required String contentType,
+    required int periodDays,
+  }) =>
+      topEngagementPosts
+          .where(
+            (post) =>
+                post.platform == platform &&
+                post.contentType == contentType &&
+                post.daysAgo <= periodDays,
+          )
+          .toList()
+        ..sort((a, b) => b.engagementRate.compareTo(a.engagementRate));
+
   static List<AnalyticsMetric> metrics({
     required int periodDays,
     required String platform,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 import 'instagram_demo_connection.dart';
@@ -42,7 +43,10 @@ Future<bool> ensureInstagramConnected(
     showTopToast(
       context,
       title: 'Instagram berhasil terhubung',
-      message: 'Akun demo ${connection.account} siap digunakan.',
+      message:
+          '${VibrLocalizations.text(context, 'Akun demo')} '
+          '${connection.account} '
+          '${VibrLocalizations.text(context, 'siap digunakan.')}',
       icon: Icons.check_circle_outline_rounded,
       iconColor: AppColors.teal,
     );
@@ -55,6 +59,7 @@ class _InstagramStatusDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return _InstagramDialogShell(
       title: 'Status koneksi Instagram',
       description:
@@ -66,9 +71,9 @@ class _InstagramStatusDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: theme.dividerColor),
             ),
             child: Column(
               children: [
@@ -76,22 +81,25 @@ class _InstagramStatusDialog extends StatelessWidget {
                   children: [
                     const _InstagramIcon(size: 38),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Instagram',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Koneksi akun sosial',
+                            VibrLocalizations.text(
+                              context,
+                              'Koneksi akun sosial',
+                            ),
                             style: TextStyle(
-                              color: AppColors.muted,
+                              color: theme.colorScheme.onSurfaceVariant,
                               fontSize: 12,
                             ),
                           ),
@@ -105,7 +113,7 @@ class _InstagramStatusDialog extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: theme.dividerColor),
                 const SizedBox(height: 12),
                 const _InfoRow(
                   label: 'Akun Instagram',
@@ -132,14 +140,14 @@ class _InstagramStatusDialog extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(false),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: AppColors.surfaceRaised,
-                  side: const BorderSide(color: AppColors.border),
+                  foregroundColor: theme.colorScheme.onSurface,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  side: BorderSide(color: theme.dividerColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('Nanti'),
+                child: Text(VibrLocalizations.text(context, 'Nanti')),
               ),
             ),
           ),
@@ -153,14 +161,16 @@ class _InstagramStatusDialog extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: theme.colorScheme.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const FittedBox(
+                child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('Hubungkan Instagram'),
+                  child: Text(
+                    VibrLocalizations.text(context, 'Hubungkan Instagram'),
+                  ),
                 ),
               ),
             ),
@@ -176,6 +186,7 @@ class _InstagramConnectDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return _InstagramDialogShell(
       title: 'Hubungkan Instagram',
       description:
@@ -184,7 +195,7 @@ class _InstagramConnectDialog extends StatelessWidget {
       onClose: () => Navigator.of(context).pop(false),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           _AuthorizationStep(
             number: 1,
             title: 'Masuk ke akun Instagram',
@@ -223,14 +234,14 @@ class _InstagramConnectDialog extends StatelessWidget {
                 key: const ValueKey('instagram-connect-cancel'),
                 onPressed: () => Navigator.of(context).pop(false),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: AppColors.surfaceRaised,
-                  side: const BorderSide(color: AppColors.border),
+                  foregroundColor: theme.colorScheme.onSurface,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  side: BorderSide(color: theme.dividerColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('Batal'),
+                child: Text(VibrLocalizations.text(context, 'Batal')),
               ),
             ),
           ),
@@ -244,14 +255,16 @@ class _InstagramConnectDialog extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: theme.colorScheme.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const FittedBox(
+                child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('Simulasikan koneksi'),
+                  child: Text(
+                    VibrLocalizations.text(context, 'Simulasikan koneksi'),
+                  ),
                 ),
               ),
             ),
@@ -279,6 +292,7 @@ class _InstagramDialogShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -287,10 +301,11 @@ class _InstagramDialogShell extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(22),
           child: DecoratedBox(
+            key: const ValueKey('instagram-dialog-panel'),
             decoration: BoxDecoration(
-              color: const Color(0xFF111016),
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: theme.dividerColor),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -320,22 +335,25 @@ class _InstagramDialogShell extends StatelessWidget {
                           children: [
                             const _InstagramIcon(size: 38),
                             const SizedBox(width: 11),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     'Instagram',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: theme.colorScheme.onSurface,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   Text(
-                                    'Koneksi akun sosial',
+                                    VibrLocalizations.text(
+                                      context,
+                                      'Koneksi akun sosial',
+                                    ),
                                     style: TextStyle(
-                                      color: AppColors.muted,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -345,10 +363,10 @@ class _InstagramDialogShell extends StatelessWidget {
                             IconButton(
                               key: const ValueKey('instagram-dialog-close'),
                               onPressed: onClose,
-                              tooltip: 'Tutup',
-                              icon: const Icon(
+                              tooltip: VibrLocalizations.text(context, 'Tutup'),
+                              icon: Icon(
                                 Icons.close_rounded,
-                                color: AppColors.muted,
+                                color: theme.colorScheme.onSurfaceVariant,
                                 size: 19,
                               ),
                             ),
@@ -356,9 +374,9 @@ class _InstagramDialogShell extends StatelessWidget {
                         ),
                         const SizedBox(height: 17),
                         Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          VibrLocalizations.text(context, title),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
@@ -366,9 +384,9 @@ class _InstagramDialogShell extends StatelessWidget {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          description,
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          VibrLocalizations.text(context, description),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 12,
                             height: 1.45,
                           ),
@@ -379,7 +397,7 @@ class _InstagramDialogShell extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: theme.dividerColor),
                 Padding(padding: const EdgeInsets.all(16), child: footer),
               ],
             ),
@@ -397,6 +415,7 @@ class _InstagramIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       width: size,
       height: size,
@@ -410,7 +429,7 @@ class _InstagramIcon extends StatelessWidget {
       ),
       child: Icon(
         Icons.camera_alt_outlined,
-        color: Colors.white,
+        color: theme.colorScheme.onPrimary,
         size: size * 0.52,
       ),
     );
@@ -441,7 +460,7 @@ class _ConnectionBadge extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            label,
+            VibrLocalizations.text(context, label),
             style: TextStyle(
               color: color,
               fontSize: 10,
@@ -462,17 +481,21 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          label,
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          VibrLocalizations.text(context, label),
+          style: TextStyle(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 12,
+          ),
         ),
         Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
+          VibrLocalizations.text(context, value),
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -489,6 +512,7 @@ class _DemoNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -507,9 +531,9 @@ class _DemoNotice extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              message,
-              style: const TextStyle(
-                color: AppColors.muted,
+              VibrLocalizations.text(context, message),
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
                 fontSize: 11,
                 height: 1.45,
               ),
@@ -536,6 +560,7 @@ class _AuthorizationStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 12 : 15),
       child: Row(
@@ -546,7 +571,7 @@ class _AuthorizationStep extends StatelessWidget {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.accentSoft,
+              color: theme.colorScheme.primary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
               border: Border.all(
                 color: AppColors.accent.withValues(alpha: 0.4),
@@ -554,8 +579,8 @@ class _AuthorizationStep extends StatelessWidget {
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
-                color: Color(0xFFD8CCFF),
+              style: TextStyle(
+                color: theme.colorScheme.primary,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -567,18 +592,18 @@ class _AuthorizationStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  VibrLocalizations.text(context, title),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: AppColors.muted,
+                  VibrLocalizations.text(context, subtitle),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.35,
                   ),

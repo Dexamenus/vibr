@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/surface_card.dart';
+import 'profile_photo.dart';
 
 // Import seluruh halaman fitur profil
 import 'edit_profile/edit_profile_screen.dart';
@@ -17,12 +19,20 @@ class ProfileScreen extends StatelessWidget {
     required this.onSignOut,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.accentName,
+    required this.onAccentChanged,
+    required this.locale,
+    required this.onLocaleChanged,
   });
 
   final VoidCallback? onBack;
   final Future<void> Function() onSignOut;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final String accentName;
+  final ValueChanged<String> onAccentChanged;
+  final Locale locale;
+  final ValueChanged<Locale> onLocaleChanged;
 
   String get _themeLabel => switch (themeMode) {
     ThemeMode.dark => 'Gelap',
@@ -36,11 +46,14 @@ class ProfileScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(
-          'Keluar dari akun?',
+          VibrLocalizations.text(context, 'Keluar dari akun?'),
           style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         ),
         content: Text(
-          'Kamu perlu masuk kembali untuk menggunakan Vibr.',
+          VibrLocalizations.text(
+            context,
+            'Kamu perlu masuk kembali untuk menggunakan Vibr.',
+          ),
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -49,13 +62,13 @@ class ProfileScreen extends StatelessWidget {
           TextButton(
             key: const ValueKey('cancel-sign-out'),
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(VibrLocalizations.text(context, 'Batal')),
           ),
           TextButton(
             key: const ValueKey('confirm-sign-out'),
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.red),
-            child: const Text('Keluar'),
+            child: Text(VibrLocalizations.text(context, 'Keluar')),
           ),
         ],
       ),
@@ -68,6 +81,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = (String value) => VibrLocalizations.text(context, value);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -93,7 +107,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 16),
                       Text(
-                        'Profil',
+                        t('Profil'),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 22,
@@ -119,14 +133,7 @@ class ProfileScreen extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: Center(
-                            child: Text(
-                              'FI',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                            child: ProfileAvatar(initials: 'FI', radius: 28),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -166,7 +173,7 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             );
                           },
-                          child: const Text(
+                          child: Text(
                             'Edit',
                             style: TextStyle(
                               color: AppColors.accent,
@@ -184,8 +191,8 @@ class ProfileScreen extends StatelessWidget {
                   _buildMenuItem(
                     context: context,
                     icon: Icons.camera_alt_outlined,
-                    title: 'Koneksi',
-                    value: 'Akun sosial',
+                    title: t('Koneksi'),
+                    value: t('Akun sosial'),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -198,8 +205,8 @@ class ProfileScreen extends StatelessWidget {
                   _buildMenuItem(
                     context: context,
                     icon: Icons.dark_mode_outlined,
-                    title: 'Tampilan',
-                    value: _themeLabel,
+                    title: t('Tampilan'),
+                    value: t(_themeLabel),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -207,6 +214,10 @@ class ProfileScreen extends StatelessWidget {
                           builder: (context) => AppearanceScreen(
                             themeMode: themeMode,
                             onThemeModeChanged: onThemeModeChanged,
+                            accentName: accentName,
+                            onAccentChanged: onAccentChanged,
+                            locale: locale,
+                            onLocaleChanged: onLocaleChanged,
                           ),
                         ),
                       );
@@ -215,8 +226,8 @@ class ProfileScreen extends StatelessWidget {
                   _buildMenuItem(
                     context: context,
                     icon: Icons.notifications_none_outlined,
-                    title: 'Notifikasi',
-                    value: 'Posting Aktif /\nKomentar Nonaktif',
+                    title: t('Notifikasi'),
+                    value: t('Posting Aktif / Komentar Nonaktif'),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -229,8 +240,8 @@ class ProfileScreen extends StatelessWidget {
                   _buildMenuItem(
                     context: context,
                     icon: Icons.calendar_today_outlined,
-                    title: 'Pustaka',
-                    value: 'Buat Gambar,\nHapus BG,\nBuat Canva',
+                    title: t('Pustaka'),
+                    value: t('Buat Gambar, Hapus BG, Buat Canva'),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -257,8 +268,8 @@ class ProfileScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'KELUAR',
+                      child: Text(
+                        t('KELUAR'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,

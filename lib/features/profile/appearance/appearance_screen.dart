@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/vibr_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/selectable_pill.dart';
 import '../../../shared/widgets/surface_card.dart';
@@ -9,10 +10,18 @@ class AppearanceScreen extends StatefulWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.accentName,
+    required this.onAccentChanged,
+    required this.locale,
+    required this.onLocaleChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final String accentName;
+  final ValueChanged<String> onAccentChanged;
+  final Locale locale;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   State<AppearanceScreen> createState() => _AppearanceScreenState();
@@ -20,19 +29,30 @@ class AppearanceScreen extends StatefulWidget {
 
 class _AppearanceScreenState extends State<AppearanceScreen> {
   late ThemeMode _selectedThemeMode;
-  String _selectedAccent = 'Ungu';
+  late String _selectedAccent;
+  late Locale _selectedLocale;
 
   @override
   void initState() {
     super.initState();
     _selectedThemeMode = widget.themeMode;
+    _selectedAccent = widget.accentName;
+    _selectedLocale = _normalizedLocale(widget.locale);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppearanceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.locale != oldWidget.locale) {
+      _selectedLocale = _normalizedLocale(widget.locale);
+    }
   }
 
   final Map<String, Color> _accentColors = {
-    'Ungu': AppColors.accent,
-    'Biru': const Color(0xFF6495ED),
-    'Mint': AppColors.teal,
-    'Merah Muda': const Color(0xFFE5A4B4),
+    'Ungu': const Color(0xFF8057FF),
+    'Biru': const Color(0xFF4263EB),
+    'Mint': const Color(0xFF008C75),
+    'Merah Muda': const Color(0xFFD1497B),
   };
 
   String get _themeLabel => switch (_selectedThemeMode) {
@@ -43,11 +63,22 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
 
   void _handleAccentChange(String accent) {
     setState(() => _selectedAccent = accent);
+    widget.onAccentChanged(accent);
   }
 
   void _handleThemeChange(ThemeMode mode) {
     setState(() => _selectedThemeMode = mode);
     widget.onThemeModeChanged(mode);
+  }
+
+  Locale _normalizedLocale(Locale locale) => locale.languageCode == 'id'
+      ? const Locale('id', 'ID')
+      : const Locale('en', 'US');
+
+  void _handleLocaleChange(Locale locale) {
+    final normalizedLocale = _normalizedLocale(locale);
+    setState(() => _selectedLocale = normalizedLocale);
+    widget.onLocaleChanged(normalizedLocale);
   }
 
   @override
@@ -59,7 +90,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
         elevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          tooltip: 'Kembali',
+          tooltip: VibrLocalizations.text(context, 'Kembali'),
           icon: Icon(
             Icons.arrow_back,
             color: Theme.of(context).colorScheme.onSurface,
@@ -67,7 +98,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Tampilan',
+          VibrLocalizations.text(context, 'Tampilan'),
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontSize: 22,
@@ -86,11 +117,17 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
               ),
               children: [
                 Text(
-                  'Jadikan ruang kerja Anda terasa seperti milik sendiri.',
+                  VibrLocalizations.text(
+                    context,
+                    'Jadikan ruang kerja Anda terasa seperti milik sendiri.',
+                  ),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 24),
-                Text('Tema', style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  VibrLocalizations.text(context, 'Tema'),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -116,20 +153,62 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  '$_themeLabel dipilih. Tema sistem mengikuti tampilan perangkat Anda.',
+                  _selectedThemeDescription(context),
                   style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                SurfaceCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          VibrLocalizations.text(context, 'Bahasa'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      DropdownButton<Locale>(
+                        key: const ValueKey('appearance-language-dropdown'),
+                        value: _selectedLocale,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          DropdownMenuItem(
+                            value: const Locale('id', 'ID'),
+                            child: Text(
+                              VibrLocalizations.text(
+                                context,
+                                'Bahasa Indonesia',
+                              ),
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: const Locale('en', 'US'),
+                            child: Text(
+                              VibrLocalizations.text(context, 'Inggris'),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) _handleLocaleChange(value);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 32),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'Warna aksen',
+                        VibrLocalizations.text(context, 'Warna aksen'),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
                     Text(
-                      '$_selectedAccent dipilih',
+                      '${VibrLocalizations.text(context, _selectedAccent)} ${VibrLocalizations.text(context, 'dipilih')}',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -153,7 +232,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 ),
                 const SizedBox(height: 32),
                 Text(
-                  'Pratinjau',
+                  VibrLocalizations.text(context, 'Pratinjau'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
@@ -172,7 +251,10 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Ruang kerja kreatif Anda',
+                              VibrLocalizations.text(
+                                context,
+                                'Ruang kerja kreatif Anda',
+                              ),
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 18,
@@ -184,12 +266,12 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        _getPreviewDescription(),
+                        _getPreviewDescription(context),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Tema ${_themeLabel.toLowerCase()} · Aksen ${_selectedAccent.toLowerCase()}',
+                        '${VibrLocalizations.text(context, 'Tema')} ${VibrLocalizations.text(context, _themeLabel).toLowerCase()} · ${VibrLocalizations.text(context, 'Warna aksen')} ${VibrLocalizations.text(context, _selectedAccent).toLowerCase()}',
                         style: TextStyle(
                           color: _accentColors[_selectedAccent]!.withValues(
                             alpha: 0.9,
@@ -210,13 +292,32 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     );
   }
 
-  String _getPreviewDescription() {
-    final themeText = switch (widget.themeMode) {
-      ThemeMode.dark => 'Kanvas gelap yang tenang',
-      ThemeMode.light => 'Kanvas terang yang bersih',
-      ThemeMode.system => 'Kanvas dinamis yang menyesuaikan perangkat',
+  String _selectedThemeDescription(BuildContext context) {
+    final themeName = VibrLocalizations.text(context, _themeLabel);
+    final followsSystem = VibrLocalizations.text(
+      context,
+      'Tema sistem mengikuti tampilan perangkat Anda.',
+    );
+    return '$themeName ${VibrLocalizations.text(context, 'dipilih')}. $followsSystem';
+  }
+
+  String _getPreviewDescription(BuildContext context) {
+    final themeText = switch (_selectedThemeMode) {
+      ThemeMode.dark => VibrLocalizations.text(
+        context,
+        'Kanvas gelap yang tenang',
+      ),
+      ThemeMode.light => VibrLocalizations.text(
+        context,
+        'Kanvas terang yang bersih',
+      ),
+      ThemeMode.system => VibrLocalizations.text(
+        context,
+        'Kanvas dinamis yang menyesuaikan perangkat',
+      ),
     };
-    return '$themeText dengan sorotan ${_selectedAccent.toLowerCase()} untuk menjaga konten Anda tetap fokus.';
+    final accent = VibrLocalizations.text(context, _selectedAccent);
+    return '$themeText ${VibrLocalizations.text(context, 'dengan sorotan')} $accent ${VibrLocalizations.text(context, 'untuk menjaga konten Anda tetap fokus.')}';
   }
 
   Widget _buildThemeOption(String title, ThemeMode mode, Widget mockup) {
@@ -244,7 +345,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           ),
           const SizedBox(height: 8),
           SelectablePill(
-            label: title,
+            label: VibrLocalizations.text(context, title),
             selected: isSelected,
             onTap: () => _handleThemeChange(mode),
           ),
@@ -264,12 +365,16 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
             height: 44,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             child: isSelected
-                ? const Icon(Icons.check, color: Colors.white, size: 22)
+                ? Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    size: 22,
+                  )
                 : null,
           ),
           const SizedBox(height: 8),
           Text(
-            name,
+            VibrLocalizations.text(context, name),
             style: TextStyle(
               color: isSelected
                   ? Theme.of(context).colorScheme.onSurface

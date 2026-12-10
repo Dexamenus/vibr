@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 import 'canva_connection.dart';
@@ -18,7 +19,6 @@ class CanvaStatusDialog extends StatefulWidget {
 }
 
 class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
-  static const _palette = CanvaPalette.dark;
   bool _checking = false;
 
   Future<void> _check() async {
@@ -40,8 +40,9 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CanvaPalette.of(context);
     return CanvaDialogShell(
-      palette: _palette,
+      palette: palette,
       title: 'Status koneksi Canva',
       description:
           'Periksa koneksi MCP Canva sebelum mulai menggunakan desain di '
@@ -53,8 +54,8 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _palette.panel,
-              border: Border.all(color: _palette.border),
+              color: palette.panel,
+              border: Border.all(color: palette.border),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -64,11 +65,11 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                     Container(
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
-                        color: _palette.closeBackground,
-                        border: Border.all(color: _palette.border),
+                        color: palette.closeBackground,
+                        border: Border.all(color: palette.border),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.power_outlined,
                         size: 18,
                         color: AppColors.accent,
@@ -82,14 +83,17 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                           Text(
                             'MCP Canva',
                             style: TextStyle(
-                              color: _palette.text,
+                              color: palette.text,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
-                            'Integrasi ruang kerja',
+                            VibrLocalizations.text(
+                              context,
+                              'Integrasi ruang kerja',
+                            ),
                             style: TextStyle(
-                              color: _palette.muted,
+                              color: palette.muted,
                               fontSize: 12,
                             ),
                           ),
@@ -111,7 +115,7 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                             color: AppColors.amber.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               CircleAvatar(
@@ -120,7 +124,10 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                               ),
                               SizedBox(width: 6),
                               Text(
-                                'Belum terhubung',
+                                VibrLocalizations.text(
+                                  context,
+                                  'Belum terhubung',
+                                ),
                                 style: TextStyle(
                                   color: AppColors.amber,
                                   fontSize: 11,
@@ -135,11 +142,17 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                Divider(height: 1, color: _palette.border),
+                Divider(height: 1, color: palette.border),
                 const SizedBox(height: 12),
-                _StatusRow(label: 'Akun Canva', value: 'Belum ditautkan'),
+                _StatusRow(
+                  label: 'Akun Canva',
+                  value: VibrLocalizations.text(context, 'Belum ditautkan'),
+                ),
                 const SizedBox(height: 10),
-                _StatusRow(label: 'Otorisasi', value: 'Diperlukan'),
+                _StatusRow(
+                  label: 'Otorisasi',
+                  value: VibrLocalizations.text(context, 'Diperlukan'),
+                ),
               ],
             ),
           ),
@@ -174,19 +187,25 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Canva belum siap digunakan',
+                        VibrLocalizations.text(
+                          context,
+                          'Canva belum siap digunakan',
+                        ),
                         style: TextStyle(
-                          color: _palette.text,
+                          color: palette.text,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Hubungkan akun untuk mengakses desain melalui '
-                        'MCP. Kalau sudah memberi izin, periksa lagi '
-                        'koneksinya.',
+                        VibrLocalizations.text(
+                          context,
+                          'Hubungkan akun untuk mengakses desain melalui '
+                          'MCP. Kalau sudah memberi izin, periksa lagi '
+                          'koneksinya.',
+                        ),
                         style: TextStyle(
-                          color: _palette.muted,
+                          color: palette.muted,
                           fontSize: 12.5,
                           height: 1.45,
                         ),
@@ -208,9 +227,9 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
               child: OutlinedButton(
                 onPressed: _checking ? null : _check,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: _palette.text,
-                  backgroundColor: _palette.closeBackground,
-                  side: BorderSide(color: _palette.border),
+                  foregroundColor: palette.text,
+                  backgroundColor: palette.closeBackground,
+                  side: BorderSide(color: palette.border),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -221,13 +240,13 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                         dimension: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: _palette.muted,
+                          color: palette.muted,
                         ),
                       )
-                    : const FittedBox(
+                    : FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          'Periksa lagi',
+                          VibrLocalizations.text(context, 'Periksa lagi'),
                           maxLines: 1,
                           softWrap: false,
                         ),
@@ -245,12 +264,12 @@ class _CanvaStatusDialogState extends State<CanvaStatusDialog> {
                     Navigator.of(context).pop(CanvaStatusResult.connect),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('Hubungkan Canva'),
+                child: Text(VibrLocalizations.text(context, 'Hubungkan Canva')),
               ),
             ),
           ),
@@ -268,15 +287,18 @@ class _StatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const palette = CanvaPalette.dark;
+    final palette = CanvaPalette.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: palette.muted, fontSize: 12.5)),
+        Text(
+          VibrLocalizations.text(context, label),
+          style: TextStyle(color: palette.muted, fontSize: 12.5),
+        ),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
-            value,
+            VibrLocalizations.text(context, value),
             textAlign: TextAlign.end,
             style: TextStyle(
               color: palette.text,

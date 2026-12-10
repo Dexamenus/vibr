@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/models/app_models.dart';
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
 import '../../shared/widgets/metric_card.dart';
 import '../../shared/widgets/section_heading.dart';
+import '../profile/profile_photo.dart';
 import '../schedule/schedule_post_tile.dart';
 import '../../shared/widgets/top_toast.dart';
 import '../canva/canva_connection.dart';
@@ -20,6 +23,10 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpenScheduleList,
+    required this.onOpenPublishedPosts,
+    required this.onOpenInsightsOverview,
+    required this.onOpenInsightsComments,
+    required this.onOpenProfile,
     this.onNavigationSelected,
     this.onOpenSchedule,
     this.showBottomNavigation = true,
@@ -27,6 +34,10 @@ class HomeScreen extends StatefulWidget {
 
   final AppController controller;
   final VoidCallback onOpenScheduleList;
+  final VoidCallback onOpenPublishedPosts;
+  final VoidCallback onOpenInsightsOverview;
+  final VoidCallback onOpenInsightsComments;
+  final VoidCallback onOpenProfile;
   final ValueChanged<int>? onNavigationSelected;
   final VoidCallback? onOpenSchedule;
   final bool showBottomNavigation;
@@ -95,24 +106,53 @@ class _HomeScreenState extends State<HomeScreen> {
             final scheduledPosts = widget.controller.posts
                 .where((post) => post.status == PostStatus.scheduled)
                 .toList();
+            final publishedInLastSevenDays = widget.controller
+                .publishedPostsBetween(
+                  now.subtract(const Duration(days: 7)),
+                  now,
+                );
             final metricCards = [
               MetricCard(
+                key: const ValueKey('home-scheduled-post-count'),
                 value: scheduledPosts.length.toString(),
-                label: 'Postingan terjadwal',
+                label: VibrLocalizations.text(context, 'Postingan terjadwal'),
                 icon: Icons.calendar_today_outlined,
+                onTap: widget.onOpenScheduleList,
               ),
-              const MetricCard(
+              MetricCard(
                 value: '+8.3%',
-                label: 'Tingkat engagement',
+                label: VibrLocalizations.text(context, 'Tingkat engagement'),
                 icon: Icons.calendar_today_outlined,
                 tint: AppColors.teal,
+                onTap: widget.onOpenInsightsOverview,
               ),
-              const MetricCard(
+              MetricCard(
                 value: '24',
-                label: 'Komentar baru',
-                icon: Icons.calendar_today_outlined,
+                label: VibrLocalizations.text(context, 'Komentar baru'),
+                icon: Icons.chat_bubble_outline_rounded,
+                onTap: widget.onOpenInsightsComments,
+              ),
+              MetricCard(
+                key: const ValueKey('home-published-post-count'),
+                value: publishedInLastSevenDays.length.toString(),
+                label: VibrLocalizations.text(
+                  context,
+                  'Diposting 7 hari terakhir',
+                ),
+                icon: Icons.publish_rounded,
+                caption: VibrLocalizations.text(context, 'Semua platform'),
+                tint: AppColors.accent,
+                onTap: widget.onOpenPublishedPosts,
               ),
             ];
+            Widget metricRow(String key, MetricCard left, MetricCard right) =>
+                IntrinsicHeight(
+                  child: Row(
+                    key: ValueKey(key),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [left, const SizedBox(width: 10), right],
+                  ),
+                );
 
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -126,46 +166,40 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Sapaan + tanggal + avatar (widget buatan sendiri, ada di bawah file ini).
-                  _Header(name: _userName, now: now),
+                  _Header(
+                    name: _userName,
+                    now: now,
+                    onAvatarTap: widget.onOpenProfile,
+                  ),
                   const SizedBox(height: 20),
-                  if (constraints.maxWidth < 420)
-                    Column(
-                      children: [
-                        for (final card in metricCards) ...[
-                          IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [card],
-                            ),
-                          ),
-                          if (card != metricCards.last)
-                            const SizedBox(height: 10),
-                        ],
-                      ],
-                    )
-                  else
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          metricCards[0],
-                          const SizedBox(width: 10),
-                          metricCards[1],
-                          const SizedBox(width: 10),
-                          metricCards[2],
-                        ],
+                  Column(
+                    children: [
+                      metricRow(
+                        'home-metric-row-1',
+                        metricCards[0],
+                        metricCards[1],
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                      metricRow(
+                        'home-metric-row-2',
+                        metricCards[2],
+                        metricCards[3],
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 26),
                   // SectionHeading: judul bagian + tombol teks 'Lihat semua'.
                   SectionHeading(
-                    title: 'Jadwal Hari Ini',
-                    actionLabel: 'Lihat semua',
+                    title: VibrLocalizations.text(context, 'Jadwal Hari Ini'),
+                    actionLabel: VibrLocalizations.text(context, 'Lihat semua'),
                     onAction: widget.onOpenScheduleList,
                   ),
                   if (scheduledPosts.isEmpty)
                     Text(
-                      'Belum ada postingan terjadwal.',
+                      VibrLocalizations.text(
+                        context,
+                        'Belum ada postingan terjadwal.',
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     )
                   else
@@ -180,7 +214,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   const SizedBox(height: 26),
                   // Bagian Alat: tiga tombol pintasan fitur.
-                  const SectionHeading(title: 'Alat'),
+                  SectionHeading(
+                    title: VibrLocalizations.text(context, 'Alat'),
+                  ),
                   // Row: tombol alat disusun ke samping. _ToolButton = ikon + label yang bisa ditekan.
                   Wrap(
                     spacing: 12,
@@ -188,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       _ToolButton(
                         icon: const Icon(Icons.image_outlined, size: 24),
-                        label: 'Buat Gambar',
+                        label: VibrLocalizations.text(context, 'Buat Gambar'),
                         onTap: _openAiImage,
                       ),
                       _ToolButton(
@@ -204,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       _ToolButton(
                         icon: const Icon(Icons.layers_clear_outlined, size: 24),
-                        label: 'Hapus BG',
+                        label: VibrLocalizations.text(context, 'Hapus BG'),
                         onTap: _openRemoveBackground,
                       ),
                     ],
@@ -229,35 +265,15 @@ class _HomeScreenState extends State<HomeScreen> {
 // StatelessWidget: tampilan tetap, tidak menyimpan state sendiri.
 // Isinya dikirim lewat parameter (name, now).
 class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.now});
+  const _Header({
+    required this.name,
+    required this.now,
+    required this.onAvatarTap,
+  });
 
   final String name;
   final DateTime now;
-
-  // List: daftar nama hari dan bulan, dipakai untuk memformat tanggal.
-  static const _days = [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
-    'Minggu',
-  ];
-  static const _months = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
+  final VoidCallback onAvatarTap;
 
   // getter: dihitung dari jam sekarang, jadi sapaan berubah otomatis (pagi / siang / sore / malam).
   String get _greeting {
@@ -267,11 +283,6 @@ class _Header extends StatelessWidget {
     if (hour < 18) return 'Selamat sore';
     return 'Selamat malam';
   }
-
-  // Menyusun tanggal bahasa Indonesia dari list _days dan _months.
-  String get _date =>
-      '${_days[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]} '
-      '${now.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -285,24 +296,29 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$_greeting,\n$name',
+                '${VibrLocalizations.text(context, _greeting)},\n$name',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 8),
-              Text(_date, style: Theme.of(context).textTheme.bodyMedium),
+              Text(
+                DateFormat(
+                  'EEEE, d MMMM yyyy',
+                  Localizations.localeOf(context).toString(),
+                ).format(now),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ],
           ),
         ),
         const SizedBox(width: 12),
         // CircleAvatar: lingkaran avatar berisi inisial nama.
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: Theme.of(context)
-              .colorScheme
-              .surfaceContainerHighest,
-          child: Text(
-            initials,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        Semantics(
+          button: true,
+          label: VibrLocalizations.text(context, 'Profil'),
+          child: InkWell(
+            onTap: onAvatarTap,
+            customBorder: const CircleBorder(),
+            child: ProfileAvatar(initials: initials, radius: 20),
           ),
         ),
       ],

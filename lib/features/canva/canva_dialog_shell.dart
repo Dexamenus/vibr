@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Colors for the light and dark variants of the Canva dialogs.
@@ -30,6 +31,9 @@ class CanvaPalette {
     border: Color(0xFF2A2832),
     closeBackground: Color(0xFF211F28),
   );
+
+  static CanvaPalette of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.light ? light : dark;
 
   final Color background;
   final Color text;
@@ -86,6 +90,7 @@ class CanvaDialogShell extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: DecoratedBox(
+            key: const ValueKey('canva-dialog-panel'),
             decoration: BoxDecoration(
               color: palette.background,
               border: Border.all(color: palette.border),
@@ -132,7 +137,10 @@ class CanvaDialogShell extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    'Integrasi MCP',
+                                    VibrLocalizations.text(
+                                      context,
+                                      'Integrasi MCP',
+                                    ),
                                     style: TextStyle(
                                       color: palette.muted,
                                       fontSize: 12,
@@ -161,7 +169,7 @@ class CanvaDialogShell extends StatelessWidget {
                         ),
                         const SizedBox(height: 22),
                         Text(
-                          title,
+                          VibrLocalizations.text(context, title),
                           style: TextStyle(
                             color: palette.text,
                             fontSize: 24,
@@ -171,7 +179,7 @@ class CanvaDialogShell extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          description,
+                          VibrLocalizations.text(context, description),
                           style: TextStyle(
                             color: palette.muted,
                             fontSize: 14,
@@ -185,10 +193,7 @@ class CanvaDialogShell extends StatelessWidget {
                   ),
                 ),
                 Divider(height: 1, color: palette.border),
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: footer,
-                ),
+                Padding(padding: const EdgeInsets.all(20), child: footer),
               ],
             ),
           ),

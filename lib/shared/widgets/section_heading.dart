@@ -39,7 +39,7 @@ class SectionHeading extends StatelessWidget {
               onPressed: onAction,
               child: Text(
                 actionLabel!,
-                style: const TextStyle(color: AppColors.accent),
+                style: TextStyle(color: AppColors.accent),
               ),
             ),
           ?trailing,

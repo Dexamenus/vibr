@@ -8,12 +8,21 @@ import 'core/theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+  await initializeDateFormatting('en_US');
+  final isLight =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+      Brightness.light;
+  final systemBackground = isLight
+      ? AppTheme.light.scaffoldBackgroundColor
+      : AppTheme.dark.scaffoldBackgroundColor;
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: AppColors.background,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.background,
-      systemNavigationBarIconBrightness: Brightness.light,
+    SystemUiOverlayStyle(
+      statusBarColor: systemBackground,
+      statusBarIconBrightness: isLight ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: systemBackground,
+      systemNavigationBarIconBrightness: isLight
+          ? Brightness.dark
+          : Brightness.light,
     ),
   );
   runApp(const VibrApp());

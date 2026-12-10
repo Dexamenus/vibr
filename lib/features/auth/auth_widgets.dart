@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 
@@ -8,43 +9,59 @@ class AuthPageLayout extends StatelessWidget {
     super.key,
     required this.content,
     required this.footer,
+    required this.scrollKey,
+    this.headerAction,
   });
 
   final Widget content;
   final Widget footer;
+  final String scrollKey;
+  final Widget? headerAction;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - 36,
-              ),
-              child: Center(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                key: PageStorageKey(scrollKey),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 18,
+                ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const AuthBrand(),
-                        const SizedBox(height: 34),
-                        content,
-                        const Spacer(),
-                        const SizedBox(height: 28),
-                        footer,
-                      ],
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight - 36,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const AuthBrand(),
+                            const SizedBox(height: 34),
+                            content,
+                            const Spacer(),
+                            const SizedBox(height: 28),
+                            footer,
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+            if (headerAction != null)
+              Positioned(top: 18, right: 24, child: headerAction!),
+          ],
         ),
       ),
     );
@@ -65,6 +82,50 @@ class AuthBrand extends StatelessWidget {
         fit: BoxFit.contain,
         alignment: Alignment.centerLeft,
         semanticLabel: 'Vibr',
+      ),
+    );
+  }
+}
+
+class AuthLanguageSelector extends StatelessWidget {
+  const AuthLanguageSelector({super.key, required this.onLocaleChanged});
+
+  final ValueChanged<Locale> onLocaleChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final isIndonesian = locale.languageCode == 'id';
+    return PopupMenuButton<Locale>(
+      tooltip: VibrLocalizations.text(context, 'Pilih bahasa'),
+      onSelected: onLocaleChanged,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+      itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: Locale('id', 'ID'),
+          child: Text('Bahasa Indonesia'),
+        ),
+        const PopupMenuItem(value: Locale('en', 'US'), child: Text('English')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.language_rounded,
+              size: 17,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              isIndonesian ? 'ID' : 'EN',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const Icon(Icons.arrow_drop_down_rounded, size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -94,13 +155,16 @@ class AuthField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final borderColor = theme.dividerColor;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
+          VibrLocalizations.text(context, label),
+          style: TextStyle(
+            color: colors.onSurface,
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -108,31 +172,36 @@ class AuthField extends StatelessWidget {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          validator: validator,
+          validator: (value) {
+            final error = validator?.call(value);
+            return error == null
+                ? null
+                : VibrLocalizations.text(context, error);
+          },
           keyboardType: keyboardType,
           obscureText: obscureText,
           textInputAction: textInputAction,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14),
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: VibrLocalizations.text(context, hint),
             suffixIcon: suffix,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 13,
             ),
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: colors.surface,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: borderColor),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: borderColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.accent),
+              borderSide: BorderSide(color: colors.primary),
             ),
           ),
         ),
@@ -155,14 +224,16 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return SizedBox(
       height: 50,
       width: double.infinity,
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: Colors.white,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -172,7 +243,10 @@ class AuthPrimaryButton extends StatelessWidget {
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            : Text(
+                VibrLocalizations.text(context, label),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
       ),
     );
   }
@@ -183,17 +257,18 @@ class AuthDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: [
-        const Expanded(child: Divider(color: AppColors.border)),
+        Expanded(child: Divider(color: theme.dividerColor)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'atau lanjutkan dengan',
-            style: TextStyle(color: AppColors.muted, fontSize: 11),
+            VibrLocalizations.text(context, 'atau lanjutkan dengan'),
+            style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
           ),
         ),
-        const Expanded(child: Divider(color: AppColors.border)),
+        Expanded(child: Divider(color: theme.dividerColor)),
       ],
     );
   }
@@ -206,6 +281,7 @@ class AuthGoogleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       height: 46,
       width: double.infinity,
@@ -213,9 +289,9 @@ class AuthGoogleButton extends StatelessWidget {
         onPressed: onPressed,
         label: const Text('Google'),
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          backgroundColor: AppColors.surfaceRaised,
-          side: const BorderSide(color: AppColors.surfaceRaised),
+          foregroundColor: colors.onSurface,
+          backgroundColor: colors.surfaceContainerHighest,
+          side: BorderSide(color: colors.surfaceContainerHighest),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -230,10 +306,14 @@ class AuthDemoNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'Mode demo: autentikasi belum terhubung ke server.',
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Text(
+      VibrLocalizations.text(
+        context,
+        'Mode demo: autentikasi belum terhubung ke server.',
+      ),
       textAlign: TextAlign.center,
-      style: TextStyle(color: AppColors.muted, fontSize: 10),
+      style: style?.copyWith(fontSize: 10),
     );
   }
 }
@@ -252,13 +332,14 @@ class AuthFooterLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          description,
-          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+          VibrLocalizations.text(context, description),
+          style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
         ),
         TextButton(
           onPressed: onPressed,
@@ -268,9 +349,9 @@ class AuthFooterLink extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.accent,
+            VibrLocalizations.text(context, label),
+            style: TextStyle(
+              color: theme.colorScheme.primary,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),

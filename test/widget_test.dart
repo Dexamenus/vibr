@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibr/app.dart';
+import 'package:vibr/shared/widgets/metric_card.dart';
 
 Future<void> _finishFirstLaunch(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 2));
@@ -20,16 +21,31 @@ Future<void> _finishFirstLaunch(WidgetTester tester) async {
   }
 }
 
+Future<void> _tapProfileMenuItem(WidgetTester tester, String label) async {
+  await tester.tap(find.byIcon(Icons.person_outline_rounded));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    find.text(label),
+    300,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
-    SharedPreferences.setMockInitialValues({'vibr.brand_setup_complete': true});
+    SharedPreferences.setMockInitialValues({
+      'vibr.brand_setup_complete': true,
+      'vibr.language': 'id',
+    });
   });
 
   testWidgets('New users can register and complete brand setup', (
     WidgetTester tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'vibr.language': 'id'});
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
 
@@ -47,11 +63,13 @@ void main() {
     await tester.enterText(fields.at(2), 'kataSandi123');
     await tester.enterText(fields.at(3), 'kataSandiSalah');
     await tester.tap(find.byKey(const ValueKey('register-terms-checkbox')));
+    await tester.ensureVisible(find.byKey(const ValueKey('register-submit')));
     await tester.tap(find.byKey(const ValueKey('register-submit')));
     await tester.pumpAndSettle();
     expect(find.text('Konfirmasi kata sandi tidak cocok.'), findsOneWidget);
     await tester.enterText(fields.at(3), 'kataSandi123');
     await tester.enterText(fields.at(3), 'kataSandi123');
+    await tester.ensureVisible(find.byKey(const ValueKey('register-submit')));
     await tester.tap(find.byKey(const ValueKey('register-submit')));
     await tester.pumpAndSettle();
 
@@ -135,10 +153,7 @@ void main() {
       completion(isTrue),
     );
 
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Koneksi'));
-    await tester.pumpAndSettle();
+    await _tapProfileMenuItem(tester, 'Koneksi');
     expect(find.text('@zahira.studio'), findsOneWidget);
     expect(find.text('Zahira Studio'), findsOneWidget);
     expect(find.text('Terhubung · Demo'), findsNWidgets(2));
@@ -150,11 +165,8 @@ void main() {
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Koneksi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('connect-facebook-profile')));
+    await _tapProfileMenuItem(tester, 'Koneksi');
+    await tester.tap(find.byKey(const ValueKey('facebook-connection-action')));
     await tester.pumpAndSettle();
 
     expect(find.text('Status koneksi Facebook'), findsOneWidget);
@@ -212,11 +224,8 @@ void main() {
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Koneksi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('connect-instagram-profile')));
+    await _tapProfileMenuItem(tester, 'Koneksi');
+    await tester.tap(find.byKey(const ValueKey('instagram-connection-action')));
     await tester.pumpAndSettle();
 
     expect(find.text('Status koneksi Instagram'), findsOneWidget);
@@ -251,10 +260,74 @@ void main() {
     expect(preferences.getBool('vibr.instagram_demo_connected'), isFalse);
   });
 
+  testWidgets('Profile can connect Threads and TikTok in demo mode', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const VibrApp());
+    await tester.pumpAndSettle();
+    await _tapProfileMenuItem(tester, 'Koneksi');
+
+    expect(
+      find.byKey(const ValueKey('connect-instagram-profile')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('connect-facebook-profile')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('threads-connection-card')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tiktok-connection-card')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('threads-connection-action')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('vibr.threads_demo_connected-confirm')),
+    );
+    await tester.pumpAndSettle();
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('vibr.threads_demo_connected'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('threads-connection-card')),
+        matching: find.text('Terhubung · Demo'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('dismiss-feedback-toast')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('tiktok-connection-action')),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tiktok-connection-action')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('vibr.tiktok_demo_connected-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(preferences.getBool('vibr.tiktok_demo_connected'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('tiktok-connection-card')),
+        matching: find.text('Terhubung · Demo'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Login without completed brand setup opens brand setup', (
     WidgetTester tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'vibr.language': 'id'});
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
     await _finishFirstLaunch(tester);
@@ -274,10 +347,13 @@ void main() {
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('sign-out-button')),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.byKey(const ValueKey('sign-out-button')));
     await tester.pumpAndSettle();
 
@@ -318,7 +394,82 @@ void main() {
     expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Buat'), findsOneWidget);
     expect(find.text('Jadwal Hari Ini'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('home-scheduled-post-count')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Diposting 7 hari terakhir'), findsOneWidget);
+    expect(find.byType(MetricCard), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('home-metric-row-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-metric-row-2')), findsOneWidget);
+  });
+
+  testWidgets('published post can be edited from the last seven days list', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const VibrApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('home-published-post-count')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(
+        const ValueKey('published-post-options-post-recent-instagram'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Edit'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('caption-field')),
+      'Konten yang sudah terbit berhasil diperbarui.',
+    );
+    await tester.ensureVisible(find.textContaining('Simpan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('cancel-edit-post')), findsNothing);
+    expect(
+      find.text('Konten yang sudah terbit berhasil diperbarui.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('home engagement and comment cards open matching insight tabs', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const VibrApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tingkat engagement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kinerja konten'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Postingan dengan engagement tertinggi'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kampanye warna cerah'), findsOneWidget);
+
+    await tester.tap(find.text('Beranda').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Komentar baru'));
+    await tester.tap(find.text('Komentar baru'));
+    await tester.pumpAndSettle();
+    expect(find.text('Komentar Hari Ini'), findsOneWidget);
+
+    await tester.tap(find.text('Beranda').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Tingkat engagement'));
+    await tester.tap(find.text('Tingkat engagement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kinerja konten'), findsOneWidget);
   });
 
   testWidgets('Remove background tool opens its upload screen', (
@@ -383,7 +534,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kinerja konten'), findsOneWidget);
 
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Faizal Isman'), findsOneWidget);
 
@@ -569,6 +720,11 @@ void main() {
   testWidgets('Schedule card menu can edit and delete a post', (
     WidgetTester tester,
   ) async {
+    SharedPreferences.setMockInitialValues({
+      'vibr.brand_setup_complete': true,
+      'vibr.language': 'id',
+      'vibr.theme_mode': 'light',
+    });
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jadwal'));
@@ -584,7 +740,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Edit Postingan'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Updated schedule caption');
+    final theme = Theme.of(tester.element(find.text('Edit Postingan')));
+    final captionField = tester.widget<TextField>(
+      find.byKey(const ValueKey('caption-field')),
+    );
+    expect(captionField.style?.color, isNot(Colors.white));
+    expect(captionField.decoration?.fillColor, theme.colorScheme.surface);
+    await tester.enterText(
+      find.byKey(const ValueKey('caption-field')),
+      'Updated schedule caption',
+    );
     final saveButton = find.widgetWithText(FilledButton, 'Simpan perubahan');
     await tester.ensureVisible(saveButton);
     await tester.pumpAndSettle();

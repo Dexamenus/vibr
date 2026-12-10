@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/localization/vibr_localizations.dart';
 import 'auth_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -8,10 +8,12 @@ class LoginScreen extends StatefulWidget {
     super.key,
     required this.onSignIn,
     required this.onRegister,
+    required this.onLocaleChanged,
   });
 
   final Future<void> Function(String email, String password) onSignIn;
   final VoidCallback onRegister;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -57,20 +59,28 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthPageLayout(
+      scrollKey: 'login',
+      headerAction: AuthLanguageSelector(
+        onLocaleChanged: widget.onLocaleChanged,
+      ),
       content: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Selamat datang kembali',
+              VibrLocalizations.text(context, 'Selamat datang kembali'),
               style: Theme.of(context).textTheme.headlineMedium
                   ?.copyWith(fontSize: 23, letterSpacing: -0.4),
             ),
             const SizedBox(height: 7),
-            const Text(
-              'Ide hebat berikutnya sedang menantimu.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            Text(
+              VibrLocalizations.text(
+                context,
+                'Ide hebat berikutnya sedang menantimu.',
+              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 28),
             AuthField(
@@ -93,9 +103,12 @@ class _LoginScreenState extends State<LoginScreen> {
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               suffix: IconButton(
-                tooltip: _obscurePassword
-                    ? 'Tampilkan kata sandi'
-                    : 'Sembunyikan kata sandi',
+                tooltip: VibrLocalizations.text(
+                  context,
+                  _obscurePassword
+                      ? 'Tampilkan kata sandi'
+                      : 'Sembunyikan kata sandi',
+                ),
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
@@ -119,7 +132,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Lupa kata sandi?'),
+                child: Text(
+                  VibrLocalizations.text(context, 'Lupa kata sandi?'),
+                ),
               ),
             ),
             const SizedBox(height: 8),

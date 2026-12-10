@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import 'auth_widgets.dart';
 
@@ -96,7 +97,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       TextButton(
                         key: const ValueKey('onboarding-skip'),
                         onPressed: _isCompleting ? null : _finishOnboarding,
-                        child: const Text('Lewati'),
+                        child: Text(VibrLocalizations.text(context, 'Lewati')),
                       ),
                     ],
                   ),
@@ -119,12 +120,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 slide.image,
                                 key: ValueKey('onboarding-image-$index'),
                                 fit: BoxFit.contain,
-                                semanticLabel: slide.title,
+                                semanticLabel: VibrLocalizations.text(
+                                  context,
+                                  slide.title,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              slide.title,
+                              VibrLocalizations.text(context, slide.title),
                               style: Theme.of(context).textTheme.headlineMedium
                                   ?.copyWith(
                                     fontSize: 22,
@@ -134,7 +138,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              slide.description,
+                              VibrLocalizations.text(
+                                context,
+                                slide.description,
+                              ),
                               style: const TextStyle(
                                 color: AppColors.muted,
                                 fontSize: 13,
@@ -174,9 +181,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(height: 20),
                       AuthPrimaryButton(
                         key: const ValueKey('onboarding-next'),
-                        label: _currentPage == _slides.length - 1
-                            ? 'Mulai'
-                            : 'Lanjut',
+                        label: VibrLocalizations.text(
+                          context,
+                          _currentPage == _slides.length - 1
+                              ? 'Mulai'
+                              : 'Lanjut',
+                        ),
                         isLoading: _isCompleting,
                         onPressed: _advance,
                       ),
@@ -243,7 +253,7 @@ class _SplashDot extends StatelessWidget {
       duration: Duration(milliseconds: 550 + delay),
       builder: (context, opacity, child) =>
           Opacity(opacity: opacity, child: child),
-      child: const DecoratedBox(
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.accent,
           shape: BoxShape.circle,

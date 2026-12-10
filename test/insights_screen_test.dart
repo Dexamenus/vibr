@@ -1,9 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vibr/core/theme/app_theme.dart';
 import 'package:vibr/features/insights/insights_screen.dart';
 
 void main() {
+  testWidgets('halaman insight dan sheet filter mengikuti tema terang', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(const InsightsScreen(), theme: AppTheme.light),
+    );
+
+    final theme = Theme.of(tester.element(find.text('Kinerja konten')));
+    expect(theme.brightness, Brightness.light);
+    expect(
+      tester.widget<Text>(find.text('Kinerja konten')).style?.color,
+      isNot(Colors.white),
+    );
+
+    await tester.tap(find.text('Komentar').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Komentar Hari Ini'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Filter platform'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('menampilkan ringkasan dan beralih ke komentar terbaru', (
     tester,
   ) async {
@@ -62,6 +86,28 @@ void main() {
     expect(find.text('Contoh analitik · Facebook'), findsOneWidget);
   });
 
+  testWidgets('daftar engagement tertinggi mengikuti tipe konten', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const InsightsScreen()));
+
+    await tester.tap(find.text('Post').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 hari'));
+    await tester.tap(find.text('Terapkan filter'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Postingan dengan engagement tertinggi'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ruang kecil untuk ide besar'), findsOneWidget);
+    expect(find.text('Tips visual untuk brand'), findsOneWidget);
+  });
+
   testWidgets('menampilkan keadaan kosong saat tidak ada komentar', (
     tester,
   ) async {
@@ -76,4 +122,14 @@ void main() {
   });
 }
 
-Widget _app(Widget home) => MaterialApp(theme: AppTheme.dark, home: home);
+Widget _app(Widget home, {ThemeData? theme}) => MaterialApp(
+  locale: const Locale('id', 'ID'),
+  supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
+  localizationsDelegates: const [
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  theme: theme ?? AppTheme.dark,
+  home: home,
+);

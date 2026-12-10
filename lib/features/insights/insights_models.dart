@@ -68,3 +68,21 @@ class AnalyticsMetric {
   final List<String> axisLabels;
   final List<double> points;
 }
+
+class TopEngagementPost {
+  const TopEngagementPost({
+    required this.title,
+    required this.platform,
+    required this.contentType,
+    required this.daysAgo,
+    required this.engagementRate,
+    required this.interactions,
+  });
+
+  final String title;
+  final String platform;
+  final String contentType;
+  final int daysAgo;
+  final double engagementRate;
+  final int interactions;
+}

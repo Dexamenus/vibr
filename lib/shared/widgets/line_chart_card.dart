@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
-
 class LineChartCard extends StatelessWidget {
   const LineChartCard({
     super.key,
@@ -9,21 +7,22 @@ class LineChartCard extends StatelessWidget {
     required this.axisLabels,
     required this.xAxisLabels,
     this.maxValue = 6,
-    this.chartColor = AppColors.accent,
+    this.chartColor,
   });
 
   final List<double> values;
   final List<String> axisLabels;
   final List<String> xAxisLabels;
   final double maxValue;
-  final Color chartColor;
+  final Color? chartColor;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: theme.colorScheme.surface,
+        border: Border.all(color: theme.dividerColor),
         borderRadius: BorderRadius.circular(17),
       ),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 7),
@@ -42,8 +41,7 @@ class LineChartCard extends StatelessWidget {
                         .map(
                           (label) => Text(
                             label,
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: theme.textTheme.bodySmall?.copyWith(
                               fontSize: 10,
                             ),
                           ),
@@ -56,7 +54,8 @@ class LineChartCard extends StatelessWidget {
                     painter: _LinePainter(
                       values: values,
                       maxValue: maxValue,
-                      color: chartColor,
+                      color: chartColor ?? theme.colorScheme.primary,
+                      gridColor: theme.dividerColor,
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -71,10 +70,7 @@ class LineChartCard extends StatelessWidget {
                 .map(
                   (label) => Text(
                     label,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 10,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
                   ),
                 )
                 .toList(),
@@ -90,11 +86,13 @@ class _LinePainter extends CustomPainter {
     required this.values,
     required this.maxValue,
     required this.color,
+    required this.gridColor,
   });
 
   final List<double> values;
   final double maxValue;
   final Color color;
+  final Color gridColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -102,7 +100,7 @@ class _LinePainter extends CustomPainter {
     const bottomInset = 4.0;
     final chartHeight = size.height - topInset - bottomInset;
     final gridPaint = Paint()
-      ..color = AppColors.border.withValues(alpha: 0.75)
+      ..color = gridColor.withValues(alpha: 0.75)
       ..strokeWidth = 1;
 
     for (final fraction in [0.0, 0.5, 1.0]) {
@@ -153,5 +151,6 @@ class _LinePainter extends CustomPainter {
   bool shouldRepaint(covariant _LinePainter oldDelegate) =>
       oldDelegate.values != values ||
       oldDelegate.maxValue != maxValue ||
-      oldDelegate.color != color;
+      oldDelegate.color != color ||
+      oldDelegate.gridColor != gridColor;
 }

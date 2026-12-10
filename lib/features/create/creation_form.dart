@@ -3,13 +3,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/info_dialog.dart';
 import '../../shared/widgets/option_group.dart';
 import '../../shared/widgets/show_demo_message.dart';
 import 'create_options.dart';
 import 'creation_form_controller.dart';
-
 
 // bikin form buat bikin gambar pake AI, termasuk prompt, model, style, tone, ratio, dan referensi gambar.
 /// Prompt, model/style/tone/ratio choices and reference images.
@@ -60,12 +60,12 @@ class CreationForm extends StatelessWidget {
       context,
       icon: Icons.image_not_supported_outlined,
       iconColor: AppColors.amber,
-      title: 'Batas referensi tercapai',
+      title: VibrLocalizations.text(context, 'Batas referensi tercapai'),
       message:
-          'Kamu cuma bisa pasang maksimal '
-          '${CreationFormController.maxReferences} gambar referensi. '
-          'Hapus satu dulu kalau mau nambah.',
-      buttonLabel: 'Oke, paham',
+          '${VibrLocalizations.text(context, 'Maksimal')} '
+          '${CreationFormController.maxReferences} '
+          '${VibrLocalizations.text(context, 'gambar referensi. Hapus satu dulu untuk menambahkan lagi.')}',
+      buttonLabel: VibrLocalizations.text(context, 'Oke, paham'),
     );
   }
 
@@ -79,7 +79,7 @@ class CreationForm extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionLabel('Prompt kamu'),
+            SectionLabel(VibrLocalizations.text(context, 'Prompt kamu')),
             const SizedBox(height: 10),
             // TextField: input teks. controller menyimpan isinya, error menampilkan pesan validasi (wajib diisi).
             TextField(
@@ -88,7 +88,10 @@ class CreationForm extends StatelessWidget {
               maxLines: 5,
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
-                hintText: 'Ceritain apa yang mau kamu bikin...',
+                hintText: VibrLocalizations.text(
+                  context,
+                  'Ceritain apa yang mau kamu bikin...',
+                ),
                 error: controller.promptError == null
                     ? null
                     : Padding(
@@ -103,7 +106,10 @@ class CreationForm extends StatelessWidget {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                controller.promptError!,
+                                VibrLocalizations.text(
+                                  context,
+                                  controller.promptError!,
+                                ),
                                 style: const TextStyle(
                                   color: AppColors.red,
                                   fontSize: 14,
@@ -119,7 +125,7 @@ class CreationForm extends StatelessWidget {
             // Pilihan Model hanya muncul di mode AI (di mode Canva disembunyikan).
             if (showModel)
               OptionGroup(
-                label: 'Model',
+                label: VibrLocalizations.text(context, 'Model'),
                 options: CreateOptions.models,
                 selected: controller.model,
                 onSelected: (v) => controller.model = v,
@@ -127,25 +133,25 @@ class CreationForm extends StatelessWidget {
             // OptionGroup (widget buatan sendiri): label + deretan pilihan.
             // Dipakai berulang untuk Gaya visual, Gaya bahasa, Rotasi, dan Rasio.
             OptionGroup(
-              label: 'Gaya visual',
+              label: VibrLocalizations.text(context, 'Gaya visual'),
               options: CreateOptions.styles,
               selected: controller.style,
               onSelected: (v) => controller.style = v,
             ),
             OptionGroup(
-              label: 'Gaya bahasa',
+              label: VibrLocalizations.text(context, 'Gaya bahasa'),
               options: CreateOptions.tones,
               selected: controller.tone,
               onSelected: (v) => controller.tone = v,
             ),
             OptionGroup(
-              label: 'Rotasi gambar',
+              label: VibrLocalizations.text(context, 'Rotasi gambar'),
               options: CreateOptions.rotations,
               selected: controller.rotation,
               onSelected: (v) => controller.rotation = v,
             ),
             OptionGroup(
-              label: 'Rasio gambar',
+              label: VibrLocalizations.text(context, 'Rasio gambar'),
               // Daftar rasio berubah sesuai rotasi (Potret / Lanskap).
               options: CreateOptions.ratiosFor(controller.rotation),
               selected: controller.ratio,
@@ -159,11 +165,15 @@ class CreationForm extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: () => _pickReferences(context),
                 icon: const Icon(Icons.add_rounded, size: 20),
-                label: const Text('Tambah gambar / referensi'),
+                label: Text(
+                  VibrLocalizations.text(context, 'Tambah gambar / referensi'),
+                ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: AppColors.surfaceRaised,
-                  side: const BorderSide(color: AppColors.border),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest,
+                  side: BorderSide(color: Theme.of(context).dividerColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -221,17 +231,21 @@ class _ReferenceThumbnail extends StatelessWidget {
             top: -6,
             right: -6,
             child: Material(
-              color: AppColors.surfaceRaised,
-              shape: const CircleBorder(
-                side: BorderSide(color: AppColors.border),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              shape: CircleBorder(
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
               // InkWell: tombol X bisa ditekan, memanggil onRemove untuk menghapus referensi.
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onRemove,
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 14),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               ),
             ),

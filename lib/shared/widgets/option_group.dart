@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import 'selectable_pill.dart';
 
 class SectionLabel extends StatelessWidget {
@@ -9,13 +10,10 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Text(
-      text,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-      ),
+      VibrLocalizations.text(context, text),
+      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
     );
   }
 }
@@ -50,7 +48,7 @@ class OptionGroup extends StatelessWidget {
             children: [
               for (final option in options)
                 SelectablePill(
-                  label: option,
+                  label: VibrLocalizations.text(context, option),
                   selected: option == selected,
                   onTap: () => onSelected(option),
                 ),

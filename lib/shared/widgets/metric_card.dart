@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
 import 'surface_card.dart';
 
 class MetricCard extends StatelessWidget {
@@ -11,6 +10,7 @@ class MetricCard extends StatelessWidget {
     this.icon,
     this.tint = Colors.white,
     this.caption,
+    this.onTap,
   });
 
   final String value;
@@ -18,6 +18,7 @@ class MetricCard extends StatelessWidget {
   final IconData? icon;
   final Color tint;
   final String? caption;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +28,7 @@ class MetricCard extends StatelessWidget {
     return Expanded(
       child: SurfaceCard(
         padding: const EdgeInsets.all(14),
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -62,8 +64,8 @@ class MetricCard extends StatelessWidget {
                 caption!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.teal,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),

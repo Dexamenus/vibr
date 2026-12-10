@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import 'auth_widgets.dart';
 
@@ -42,7 +43,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isValid = _formKey.currentState!.validate();
     if (!_agreedToTerms) {
       setState(
-        () => _termsError = 'Setujui Syarat & Privasi untuk melanjutkan.',
+        () => _termsError = VibrLocalizations.text(
+          context,
+          'Setujui Syarat & Privasi untuk melanjutkan.',
+        ),
       );
     }
     if (!isValid || !_agreedToTerms) return;
@@ -71,20 +75,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthPageLayout(
+      scrollKey: 'register',
       content: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Buat akunmu',
+              VibrLocalizations.text(context, 'Buat akunmu'),
               style: Theme.of(context).textTheme.headlineMedium
                   ?.copyWith(fontSize: 23, letterSpacing: -0.4),
             ),
             const SizedBox(height: 7),
-            const Text(
-              'Sedikit kecerdasan untuk setiap postingan.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            Text(
+              VibrLocalizations.text(
+                context,
+                'Sedikit kecerdasan untuk setiap postingan.',
+              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 24),
             AuthField(
@@ -119,9 +128,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               suffix: IconButton(
-                tooltip: _obscurePassword
-                    ? 'Tampilkan kata sandi'
-                    : 'Sembunyikan kata sandi',
+                tooltip: VibrLocalizations.text(
+                  context,
+                  _obscurePassword
+                      ? 'Tampilkan kata sandi'
+                      : 'Sembunyikan kata sandi',
+                ),
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
@@ -164,12 +176,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                const Expanded(
+                Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
-                      'Saya setuju dengan Syarat & Privasi.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                      VibrLocalizations.text(
+                        context,
+                        'Saya setuju dengan Syarat & Privasi.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 11),
                     ),
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import 'brand_setup_screen.dart';
@@ -15,6 +16,7 @@ class AuthFlow extends StatefulWidget {
     super.key,
     required this.controller,
     required this.appBuilder,
+    required this.onLocaleChanged,
   });
 
   static const setupCompletePreferenceKey = 'vibr.brand_setup_complete';
@@ -25,6 +27,7 @@ class AuthFlow extends StatefulWidget {
 
   final AppController controller;
   final Widget Function(Future<void> Function() onSignOut) appBuilder;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   State<AuthFlow> createState() => _AuthFlowState();
@@ -148,14 +151,17 @@ class _AuthFlowState extends State<AuthFlow> {
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('account-created-dialog'),
         backgroundColor: AppColors.surface,
-        icon: const Icon(Icons.check_circle_outline, color: AppColors.accent),
-        title: const Text(
-          'Akun berhasil dibuat',
+        icon: Icon(Icons.check_circle_outline, color: AppColors.accent),
+        title: Text(
+          VibrLocalizations.text(dialogContext, 'Akun berhasil dibuat'),
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white),
         ),
-        content: const Text(
-          'Silakan masuk dengan akun barumu untuk melanjutkan.',
+        content: Text(
+          VibrLocalizations.text(
+            dialogContext,
+            'Silakan masuk dengan akun barumu untuk melanjutkan.',
+          ),
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.muted),
         ),
@@ -164,7 +170,9 @@ class _AuthFlowState extends State<AuthFlow> {
           FilledButton(
             key: const ValueKey('account-created-confirm'),
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Ke halaman Masuk'),
+            child: Text(
+              VibrLocalizations.text(dialogContext, 'Ke halaman Masuk'),
+            ),
           ),
         ],
       ),
@@ -233,7 +241,8 @@ class _AuthFlowState extends State<AuthFlow> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return _AuthLoadingError(
-            message: 'Data aplikasi tidak dapat dibaca: ${snapshot.error}',
+            message:
+                '${VibrLocalizations.text(context, 'Data aplikasi tidak dapat dibaca:')} ${snapshot.error}',
             onRetry: () {
               setState(() {
                 _isReady = false;
@@ -276,6 +285,7 @@ class _AuthFlowState extends State<AuthFlow> {
             key: const ValueKey('login-screen'),
             onSignIn: _signIn,
             onRegister: () => setState(() => _showRegister = true),
+            onLocaleChanged: widget.onLocaleChanged,
           );
         }
 
@@ -297,7 +307,7 @@ class _AuthFlowState extends State<AuthFlow> {
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        _storageError!,
+                        VibrLocalizations.text(context, _storageError!),
                         style: const TextStyle(
                           color: AppColors.red,
                           fontSize: 12,
@@ -319,7 +329,7 @@ class _AuthLoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: AppColors.background,
       body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
     );
@@ -343,12 +353,15 @@ class _AuthLoadingError extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                message,
+                VibrLocalizations.text(context, message),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white),
               ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
+              FilledButton(
+                onPressed: onRetry,
+                child: Text(VibrLocalizations.text(context, 'Coba lagi')),
+              ),
             ],
           ),
         ),

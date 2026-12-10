@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/localization/vibr_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../../shared/widgets/selectable_pill.dart';
@@ -21,7 +23,11 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
   void _handleModelSelection(String modelType) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Pilihan $modelType belum tersedia di versi demo'),
+        content: Text(
+          '${VibrLocalizations.text(context, 'Pilihan')} '
+          '${VibrLocalizations.text(context, modelType)} '
+          '${VibrLocalizations.text(context, 'belum tersedia di versi demo')}',
+        ),
         backgroundColor: AppColors.teal,
       ),
     );
@@ -30,7 +36,11 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
   void _handleSavePreferences() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Preferensi Konfigurasi AI berhasil disimpan:\n$_selectedTone & $_selectedStyle'),
+        content: Text(
+          '${VibrLocalizations.text(context, 'Preferensi Konfigurasi AI berhasil disimpan:')}\n'
+          '${VibrLocalizations.text(context, _selectedTone)} & '
+          '${VibrLocalizations.text(context, _selectedStyle)}',
+        ),
         backgroundColor: AppColors.teal,
       ),
     );
@@ -39,6 +49,7 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = (String value) => VibrLocalizations.text(context, value);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -49,8 +60,8 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Konfigurasi AI',
+        title: Text(
+          t('Konfigurasi AI'),
           style: TextStyle(
             color: Colors.white,
             fontSize: 22,
@@ -64,8 +75,10 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               children: [
-                const Text(
-                  'Pilih model dan pengaturan bawaan kreatif yang digunakan untuk konten Anda.',
+                Text(
+                  t(
+                    'Pilih model dan pengaturan bawaan kreatif yang digunakan untuk konten Anda.',
+                  ),
                   style: TextStyle(
                     color: AppColors.muted,
                     fontSize: 14,
@@ -75,12 +88,9 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                 const SizedBox(height: 24),
 
                 // Bagian Model AI
-                const Text(
-                  'Model AI',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 14,
-                  ),
+                Text(
+                  t('Model AI'),
+                  style: TextStyle(color: AppColors.muted, fontSize: 14),
                 ),
                 const SizedBox(height: 12),
                 SurfaceCard(
@@ -89,7 +99,7 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                     children: [
                       _buildModelItem(
                         icon: Icons.smart_toy_outlined,
-                        title: 'Model LLM',
+                        title: t('Model LLM'),
                         value: 'GPT-4o mini',
                         onTap: () => _handleModelSelection('Model LLM'),
                       ),
@@ -101,7 +111,7 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                       ),
                       _buildModelItem(
                         icon: Icons.image_outlined,
-                        title: 'Model Gambar',
+                        title: t('Model Gambar'),
                         value: 'FLUX Schnell',
                         onTap: () => _handleModelSelection('Model Gambar'),
                       ),
@@ -111,12 +121,9 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                 const SizedBox(height: 32),
 
                 // Bagian Nada & Gaya Bawaan
-                const Text(
-                  'Nada & gaya bawaan',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 14,
-                  ),
+                Text(
+                  t('Nada & gaya bawaan'),
+                  style: TextStyle(color: AppColors.muted, fontSize: 14),
                 ),
                 const SizedBox(height: 12),
                 SurfaceCard(
@@ -124,8 +131,8 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Nada penulisan',
+                      Text(
+                        t('Nada penulisan'),
                         style: TextStyle(color: AppColors.muted, fontSize: 13),
                       ),
                       const SizedBox(height: 12),
@@ -134,7 +141,7 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                         runSpacing: 12,
                         children: _tones.map((tone) {
                           return SelectablePill(
-                            label: tone,
+                            label: t(tone),
                             selected: _selectedTone == tone,
                             onTap: () {
                               setState(() {
@@ -145,9 +152,9 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                         }).toList(),
                       ),
                       const SizedBox(height: 24),
-                      
-                      const Text(
-                        'Gaya visual',
+
+                      Text(
+                        t('Gaya visual'),
                         style: TextStyle(color: AppColors.muted, fontSize: 13),
                       ),
                       const SizedBox(height: 12),
@@ -156,7 +163,7 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                         runSpacing: 12,
                         children: _styles.map((style) {
                           return SelectablePill(
-                            label: style,
+                            label: t(style),
                             selected: _selectedStyle == style,
                             onTap: () {
                               setState(() {
@@ -173,7 +180,8 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
 
                 // Helper Text Dinamis
                 Text(
-                  '$_selectedTone · $_selectedStyle adalah bawaan Anda saat ini. Anda dapat menyesuaikannya untuk setiap pembuatan konten baru.',
+                  '${t(_selectedTone)} · ${t(_selectedStyle)} '
+                  '${t('adalah bawaan Anda saat ini. Anda dapat menyesuaikannya untuk setiap pembuatan konten baru.')}',
                   style: const TextStyle(
                     color: AppColors.muted,
                     fontSize: 13,
@@ -201,12 +209,9 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'Simpan preferensi',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Text(
+                    t('Simpan preferensi'),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -255,11 +260,7 @@ class _AiConfigurationScreenState extends State<AiConfigurationScreen> {
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right,
-              color: AppColors.muted,
-              size: 20,
-            ),
+            const Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
           ],
         ),
       ),

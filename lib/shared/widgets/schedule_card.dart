@@ -46,7 +46,7 @@ class ScheduleCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     post.platform,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -78,7 +78,7 @@ class ScheduleCard extends StatelessWidget {
             post.caption,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -90,7 +90,7 @@ class ScheduleCard extends StatelessWidget {
             children: [
               Text(
                 formattedDate,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -100,7 +100,7 @@ class ScheduleCard extends StatelessWidget {
                 ),
                 child: Text(
                   post.format,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.accent,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,

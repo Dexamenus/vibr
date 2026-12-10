@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import 'canva_connection.dart';
 import 'canva_dialog_shell.dart';
@@ -16,7 +17,6 @@ class CanvaConnectDialog extends StatefulWidget {
 }
 
 class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
-  static const _palette = CanvaPalette.dark;
   bool _authorizing = false;
 
   Future<void> _continue() async {
@@ -28,8 +28,9 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = CanvaPalette.of(context);
     return CanvaDialogShell(
-      palette: _palette,
+      palette: palette,
       title: 'Hubungkan Canva',
       description:
           'Tautkan akun Canva ke ruang kerjamu dengan otorisasi akun yang '
@@ -41,38 +42,40 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _palette.panel,
-              border: Border.all(color: _palette.border),
+              color: palette.panel,
+              border: Border.all(color: palette.border),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 20,
-                  color: AppColors.accent,
-                ),
+                Icon(Icons.shield_outlined, size: 20, color: AppColors.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Otorisasi melalui Canva',
+                        VibrLocalizations.text(
+                          context,
+                          'Otorisasi melalui Canva',
+                        ),
                         style: TextStyle(
-                          color: _palette.text,
+                          color: palette.text,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Tanpa membagikan kata sandi atau API key.',
-                        style: TextStyle(color: _palette.muted, fontSize: 12),
+                        VibrLocalizations.text(
+                          context,
+                          'Tanpa membagikan kata sandi atau API key.',
+                        ),
+                        style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.lock_outline_rounded,
                   size: 18,
                   color: AppColors.accent,
@@ -81,18 +84,21 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
             ),
           ),
           const SizedBox(height: 18),
-          const _Step(
+          _Step(
             number: 1,
+            palette: palette,
             title: 'Masuk ke akun Canva',
             subtitle: 'Lanjutkan ke Canva melalui jendela otorisasi.',
           ),
-          const _Step(
+          _Step(
             number: 2,
+            palette: palette,
             title: 'Tinjau dan berikan izin',
             subtitle: 'Pilih akun yang tepat dan setujui akses di Canva.',
           ),
-          const _Step(
+          _Step(
             number: 3,
+            palette: palette,
             title: 'Kembali ke ruang kerja',
             subtitle: 'Koneksi diperbarui setelah otorisasi berhasil.',
           ),
@@ -101,28 +107,34 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _palette.panel,
-              border: Border.all(color: _palette.border),
+              color: palette.panel,
+              border: Border.all(color: palette.border),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Kamu tetap mengendalikan akses',
+                  VibrLocalizations.text(
+                    context,
+                    'Kamu tetap mengendalikan akses',
+                  ),
                   style: TextStyle(
-                    color: _palette.text,
+                    color: palette.text,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Izin yang diminta ditampilkan di Canva sebelum kamu '
-                  'menyetujui. Akses bisa dicabut lewat pengaturan akun '
-                  'Canva.',
+                  VibrLocalizations.text(
+                    context,
+                    'Izin yang diminta ditampilkan di Canva sebelum kamu '
+                    'menyetujui. Akses bisa dicabut lewat pengaturan akun '
+                    'Canva.',
+                  ),
                   style: TextStyle(
-                    color: _palette.muted,
+                    color: palette.muted,
                     fontSize: 12,
                     height: 1.45,
                   ),
@@ -141,15 +153,15 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
                   ? null
                   : () => Navigator.of(context).pop(false),
               style: FilledButton.styleFrom(
-                backgroundColor: _palette.closeBackground,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: _palette.closeBackground,
+                backgroundColor: palette.closeBackground,
+                foregroundColor: palette.text,
+                disabledBackgroundColor: palette.closeBackground,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('Batal'),
+              child: Text(VibrLocalizations.text(context, 'Batal')),
             ),
           ),
           const SizedBox(width: 12),
@@ -160,7 +172,7 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
                 onPressed: _authorizing ? null : _continue,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   disabledBackgroundColor: AppColors.accent.withValues(
                     alpha: 0.6,
                   ),
@@ -169,19 +181,24 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
                   ),
                 ),
                 child: _authorizing
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
-                    : const FittedBox(
+                    : FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('Lanjutkan ke Canva'),
+                            Text(
+                              VibrLocalizations.text(
+                                context,
+                                'Lanjutkan ke Canva',
+                              ),
+                            ),
                             SizedBox(width: 6),
                             Icon(Icons.north_east_rounded, size: 15),
                           ],
@@ -199,17 +216,18 @@ class _CanvaConnectDialogState extends State<CanvaConnectDialog> {
 class _Step extends StatelessWidget {
   const _Step({
     required this.number,
+    required this.palette,
     required this.title,
     required this.subtitle,
   });
 
   final int number;
+  final CanvaPalette palette;
   final String title;
   final String subtitle;
 
   @override
   Widget build(BuildContext context) {
-    const palette = CanvaPalette.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -221,13 +239,15 @@ class _Step extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.accentSoft,
-              border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+              color: AppColors.accent.withValues(alpha: 0.12),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.4),
+              ),
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
-                color: Color(0xFFD8CCFF),
+              style: TextStyle(
+                color: AppColors.accent,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -239,7 +259,7 @@ class _Step extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  VibrLocalizations.text(context, title),
                   style: TextStyle(
                     color: palette.text,
                     fontWeight: FontWeight.w500,
@@ -247,7 +267,7 @@ class _Step extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  subtitle,
+                  VibrLocalizations.text(context, subtitle),
                   style: TextStyle(color: palette.muted, fontSize: 12),
                 ),
               ],

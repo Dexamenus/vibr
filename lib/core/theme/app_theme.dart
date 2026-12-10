@@ -5,12 +5,31 @@ abstract final class AppColors {
   static const surface = Color(0xFF18171D);
   static const surfaceRaised = Color(0xFF211F28);
   static const border = Color(0xFF302E38);
-  static const accent = Color(0xFF8057FF);
-  static const accentSoft = Color(0xFF211A39);
+  static Color _accent = const Color(0xFF8057FF);
+  static bool _isLight = false;
+  static Color get accent => _accent;
+  static Color get accentSoft => Color.lerp(
+    _accent,
+    _isLight ? Colors.white : Colors.black,
+    _isLight ? 0.88 : 0.76,
+  )!;
   static const muted = Color(0xFF96939F);
   static const teal = Color(0xFF20D6B0);
   static const amber = Color(0xFFFFC45C);
   static const red = Color(0xFFFF777F);
+
+  static void setAppearance({
+    required String accentName,
+    required Brightness brightness,
+  }) {
+    _accent = switch (accentName) {
+      'Biru' => const Color(0xFF4263EB),
+      'Mint' => const Color(0xFF008C75),
+      'Merah Muda' => const Color(0xFFD1497B),
+      _ => const Color(0xFF8057FF),
+    };
+    _isLight = brightness == Brightness.light;
+  }
 }
 
 abstract final class AppTheme {
@@ -20,9 +39,7 @@ abstract final class AppTheme {
 
   static ThemeData _build({required Brightness brightness}) {
     final isLight = brightness == Brightness.light;
-    final background = isLight
-        ? const Color(0xFFF6F5FA)
-        : AppColors.background;
+    final background = isLight ? const Color(0xFFF6F5FA) : AppColors.background;
     final surface = isLight ? Colors.white : AppColors.surface;
     final raisedSurface = isLight
         ? const Color(0xFFEDEBF3)
@@ -126,7 +143,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+          borderSide: BorderSide(color: AppColors.accent, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),

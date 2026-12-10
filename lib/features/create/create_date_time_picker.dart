@@ -122,8 +122,9 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: theme.colorScheme.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
@@ -135,11 +136,11 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Tanggal & waktu',
+                      VibrLocalizations.text(context, 'Tanggal & waktu'),
                       style: TextStyle(
-                        color: Colors.white,
+                        color: theme.colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -147,7 +148,7 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    tooltip: 'Tutup',
+                    tooltip: VibrLocalizations.text(context, 'Tutup'),
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.close_rounded, size: 18),
                   ),
@@ -162,7 +163,7 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
                     width: 1,
                     height: 250,
                     margin: const EdgeInsets.symmetric(horizontal: 10),
-                    color: AppColors.border,
+                    color: theme.dividerColor,
                   ),
                   Expanded(flex: 4, child: _buildTimePicker()),
                 ],
@@ -173,14 +174,14 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Batal'),
+                      child: Text(VibrLocalizations.text(context, 'Batal')),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: PrimaryButton(
                       key: const ValueKey('confirm-date-time'),
-                      label: 'Selesai',
+                      label: VibrLocalizations.text(context, 'Selesai'),
                       onPressed: _confirm,
                     ),
                   ),
@@ -194,17 +195,18 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
   }
 
   Widget _buildDatePicker() {
+    final colorScheme = Theme.of(context).colorScheme;
     const weekdays = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     final days = _days;
     final isCurrentYear = _displayedMonth.year == _today.year;
     return Column(
       children: [
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            'Tanggal',
+            VibrLocalizations.text(context, 'Tanggal'),
             style: TextStyle(
-              color: AppColors.muted,
+              color: colorScheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
@@ -214,16 +216,19 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
           children: [
             IconButton(
               onPressed: _canGoToPreviousMonth ? () => _changeMonth(-1) : null,
-              tooltip: 'Bulan sebelumnya',
+              tooltip: VibrLocalizations.text(context, 'Bulan sebelumnya'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.chevron_left_rounded, size: 18),
             ),
             Expanded(
               child: Text(
-                DateFormat('MMM', 'id_ID').format(_displayedMonth),
+                DateFormat(
+                  'MMM',
+                  Localizations.localeOf(context).toString(),
+                ).format(_displayedMonth),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -231,7 +236,7 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
             ),
             IconButton(
               onPressed: _canGoToNextMonth ? () => _changeMonth(1) : null,
-              tooltip: 'Bulan berikutnya',
+              tooltip: VibrLocalizations.text(context, 'Bulan berikutnya'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.chevron_right_rounded, size: 18),
             ),
@@ -242,14 +247,14 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
           children: [
             IconButton(
               onPressed: isCurrentYear ? null : () => _changeYear(-1),
-              tooltip: 'Tahun sebelumnya',
+              tooltip: VibrLocalizations.text(context, 'Tahun sebelumnya'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.remove_rounded, size: 15),
             ),
             Text(
               '${_displayedMonth.year}',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colorScheme.onSurface,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -258,7 +263,7 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
               onPressed: _displayedMonth.year >= _maximumYear
                   ? null
                   : () => _changeYear(1),
-              tooltip: 'Tahun berikutnya',
+              tooltip: VibrLocalizations.text(context, 'Tahun berikutnya'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.add_rounded, size: 15),
             ),
@@ -271,8 +276,11 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
               Expanded(
                 child: Center(
                   child: Text(
-                    weekday,
-                    style: const TextStyle(color: AppColors.muted, fontSize: 9),
+                    VibrLocalizations.text(context, weekday),
+                    style: TextStyle(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 9,
+                    ),
                   ),
                 ),
               ),
@@ -305,17 +313,17 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
                   height: 25,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.accent : Colors.transparent,
+                    color: selected ? colorScheme.primary : Colors.transparent,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     '${day.day}',
                     style: TextStyle(
                       color: selected
-                          ? Colors.white
+                          ? colorScheme.onPrimary
                           : disabled
-                          ? AppColors.muted.withValues(alpha: 0.35)
-                          : Colors.white,
+                          ? colorScheme.onSurfaceVariant.withValues(alpha: 0.4)
+                          : colorScheme.onSurface,
                       fontSize: 10,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                     ),
@@ -330,13 +338,14 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
   }
 
   Widget _buildTimePicker() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         const SizedBox(height: 12),
-        const Text(
-          'Waktu',
+        Text(
+          VibrLocalizations.text(context, 'Waktu'),
           style: TextStyle(
-            color: Colors.white,
+            color: colorScheme.onSurface,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -349,20 +358,20 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
               value: _hour.toString().padLeft(2, '0'),
               onIncrement: () => _changeHour(1),
               onDecrement: () => _changeHour(-1),
-              tooltip: 'Jam',
+              tooltip: VibrLocalizations.text(context, 'Jam'),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 2),
               child: Text(
                 ':',
-                style: TextStyle(color: Colors.white, fontSize: 16),
+                style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
               ),
             ),
             _TimeColumn(
               value: _minute.toString().padLeft(2, '0'),
               onIncrement: () => _changeMinute(1),
               onDecrement: () => _changeMinute(-1),
-              tooltip: 'Menit',
+              tooltip: VibrLocalizations.text(context, 'Menit'),
             ),
           ],
         ),
@@ -386,12 +395,13 @@ class _TimeColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
           onPressed: onIncrement,
-          tooltip: 'Tambah $tooltip',
+          tooltip: '${VibrLocalizations.text(context, 'Tambah')} $tooltip',
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 18),
         ),
@@ -399,14 +409,14 @@ class _TimeColumn extends StatelessWidget {
           width: 34,
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(7),
           ),
           child: Text(
             value,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -414,7 +424,7 @@ class _TimeColumn extends StatelessWidget {
         ),
         IconButton(
           onPressed: onDecrement,
-          tooltip: 'Kurangi $tooltip',
+          tooltip: '${VibrLocalizations.text(context, 'Kurangi')} $tooltip',
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
         ),
