@@ -6,7 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
+import 'auth_repository.dart';
 import 'brand_setup_screen.dart';
+import 'google_sign_in_service.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
@@ -24,6 +26,7 @@ class AuthFlow extends StatefulWidget {
   static const onboardingCompletePreferenceKey = 'vibr.onboarding_complete';
   static const brandNamePreferenceKey = 'vibr.brand_name';
   static const brandIndustryPreferenceKey = 'vibr.brand_industry';
+  static const backendSessionPreferenceKey = 'vibr.backend_session_active';
 
   final AppController controller;
   final Widget Function(Future<void> Function() onSignOut) appBuilder;
@@ -34,18 +37,27 @@ class AuthFlow extends StatefulWidget {
 }
 
 class _AuthFlowState extends State<AuthFlow> {
+  final AuthRepository _authRepository = AuthRepository();
+  final GoogleSignInService _googleSignInService = GoogleSignInService();
   late Future<void> _loadPreferences;
   bool _isReady = false;
   bool _showOnboarding = false;
   bool _showRegister = false;
   bool _showBrandSetup = false;
   bool _showApp = false;
+  bool _hasBackendSession = false;
   String? _storageError;
 
   @override
   void initState() {
     super.initState();
     _loadPreferences = _initialize();
+  }
+
+  @override
+  void dispose() {
+    _authRepository.close();
+    super.dispose();
   }
 
   Future<void> _initialize() async {
@@ -56,6 +68,8 @@ class _AuthFlowState extends State<AuthFlow> {
         preferences.getBool(AuthFlow.signedInPreferenceKey) ?? setupComplete;
     final onboardingComplete =
         preferences.getBool(AuthFlow.onboardingCompletePreferenceKey) ?? false;
+    final hasBackendSession =
+        preferences.getBool(AuthFlow.backendSessionPreferenceKey) ?? false;
     final brandName = preferences.getString(AuthFlow.brandNamePreferenceKey);
     final brandIndustry = preferences.getString(
       AuthFlow.brandIndustryPreferenceKey,
@@ -73,6 +87,7 @@ class _AuthFlowState extends State<AuthFlow> {
       _isReady = true;
       _showApp = setupComplete && signedIn;
       _showOnboarding = !setupComplete && !onboardingComplete;
+      _hasBackendSession = hasBackendSession;
     });
   }
 
@@ -97,6 +112,34 @@ class _AuthFlowState extends State<AuthFlow> {
   }
 
   Future<void> _signIn(String email, String password) async {
+    await _completeSignIn();
+  }
+
+  Future<void> _signInWithGoogle() async {
+    final idToken = await _googleSignInService.requestIdToken();
+    if (idToken == null) return;
+
+    await _authRepository.signInWithGoogle(idToken);
+    final preferences = await SharedPreferences.getInstance();
+    final savedSession = await preferences.setBool(
+      AuthFlow.backendSessionPreferenceKey,
+      true,
+    );
+    if (!savedSession) {
+      await _authRepository.signOut();
+      throw StateError('Sesi Google tidak dapat disimpan di perangkat ini.');
+    }
+
+    _hasBackendSession = true;
+    final completed = await _completeSignIn();
+    if (!completed) {
+      await _authRepository.signOut();
+      await preferences.setBool(AuthFlow.backendSessionPreferenceKey, false);
+      _hasBackendSession = false;
+    }
+  }
+
+  Future<bool> _completeSignIn() async {
     final preferences = await SharedPreferences.getInstance();
     final setupComplete =
         preferences.getBool(AuthFlow.setupCompletePreferenceKey) ?? false;
@@ -105,20 +148,35 @@ class _AuthFlowState extends State<AuthFlow> {
       true,
     );
     if (!saved) {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _storageError = 'Sesi masuk tidak dapat disimpan.');
-      return;
+      return false;
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() {
       _showApp = setupComplete;
       _showBrandSetup = !setupComplete;
       _showRegister = false;
       _storageError = null;
     });
+    return true;
   }
 
   Future<void> _signOut() async {
+    if (_hasBackendSession) {
+      await _authRepository.signOut();
+      final cleared = await (await SharedPreferences.getInstance()).setBool(
+        AuthFlow.backendSessionPreferenceKey,
+        false,
+      );
+      if (!cleared) {
+        if (!mounted) return;
+        setState(() => _storageError = 'Sesi masuk tidak dapat dihapus.');
+        return;
+      }
+      _hasBackendSession = false;
+    }
+
     final preferences = await SharedPreferences.getInstance();
     final saved = await preferences.setBool(
       AuthFlow.signedInPreferenceKey,
@@ -278,12 +336,14 @@ class _AuthFlowState extends State<AuthFlow> {
           screen = RegisterScreen(
             key: const ValueKey('register-screen'),
             onRegister: _register,
+            onGoogleSignIn: _signInWithGoogle,
             onSignIn: () => setState(() => _showRegister = false),
           );
         } else {
           screen = LoginScreen(
             key: const ValueKey('login-screen'),
             onSignIn: _signIn,
+            onGoogleSignIn: _signInWithGoogle,
             onRegister: () => setState(() => _showRegister = true),
             onLocaleChanged: widget.onLocaleChanged,
           );

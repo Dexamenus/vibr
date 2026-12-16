@@ -238,7 +238,27 @@ abstract final class VibrLocalizations {
         'Google sign-in is not available yet.',
     'Pendaftaran dengan Google belum tersedia.':
         'Google sign-up is not available yet.',
+    'Login Google terhubung ke server; login email masih dalam mode demo.': 'Google sign-in is connected to the server; email sign-in remains in demo mode.',
+    'Login Google gagal': 'Google sign-in failed',
+    'Login Google gagal. Silakan coba lagi.':
+        'Google sign-in failed. Please try again.',
+    'Login Google gagal. Periksa konfigurasi aplikasi.':
+        'Google sign-in failed. Check the app configuration.',
+    'Login Google gagal. Periksa koneksi dan konfigurasi, lalu coba lagi.': 'Google sign-in failed. Check your connection and configuration, then try again.',
+    'Login Google tidak didukung.': 'Google sign-in is not supported.',
+    'Google Sign-In belum dikonfigurasi. Isi GOOGLE_WEB_CLIENT_ID saat menjalankan aplikasi.': 'Google Sign-In is not configured. Set GOOGLE_WEB_CLIENT_ID when running the app.',
+    'Google tidak memberikan ID token. Periksa konfigurasi OAuth client.': 'Google did not provide an ID token. Check the OAuth client configuration.',
+    'Sesi Google tidak dapat disimpan di perangkat ini.':
+        'The Google session could not be saved on this device.',
+    'Server mengirim data login Google yang tidak valid.':
+        'The server returned invalid Google sign-in data.',
+    'Server mengirim data login Google yang tidak lengkap.':
+        'The server returned incomplete Google sign-in data.',
+    'Token Google kosong.': 'The Google token is empty.',
+    'Login Google melalui tombol ini hanya tersedia di Android dan iOS.':
+        'Google sign-in with this button is only available on Android and iOS.',
     'atau lanjutkan dengan': 'or continue with',
+    'Lanjutkan dengan Google': 'Continue with Google',
     'Mode demo: autentikasi belum terhubung ke server.':
         'Demo mode: authentication is not connected to a server.',
     'Coba lagi': 'Try again',

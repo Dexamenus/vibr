@@ -40,6 +40,7 @@ void main() {
         theme: AppTheme.light,
         home: LoginScreen(
           onSignIn: (_, _) async {},
+          onGoogleSignIn: () async {},
           onRegister: () {},
           onLocaleChanged: (_) {},
         ),
@@ -59,6 +60,31 @@ void main() {
     );
     expect(emailField.style?.color, theme.textTheme.bodyLarge?.color);
     expect(emailField.decoration?.fillColor, theme.colorScheme.surface);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Google sign-in button calls the authentication flow', (
+    tester,
+  ) async {
+    var signInRequested = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(
+          onSignIn: (_, _) async {},
+          onGoogleSignIn: () async {
+            signInRequested = true;
+          },
+          onRegister: () {},
+          onLocaleChanged: (_) {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('login-google')));
+    await tester.pumpAndSettle();
+
+    expect(signInRequested, isTrue);
     expect(tester.takeException(), isNull);
   });
 

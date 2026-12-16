@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/network/api_exception.dart';
 import 'auth_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.onSignIn,
+    required this.onGoogleSignIn,
     required this.onRegister,
     required this.onLocaleChanged,
   });
 
   final Future<void> Function(String email, String password) onSignIn;
+  final Future<void> Function() onGoogleSignIn;
   final VoidCallback onRegister;
   final ValueChanged<Locale> onLocaleChanged;
 
@@ -42,6 +47,28 @@ class _LoginScreenState extends State<LoginScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _submitGoogle() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await widget.onGoogleSignIn();
+    } on ApiException catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
+    } on GoogleSignInException catch (error) {
+      if (error.code != GoogleSignInExceptionCode.canceled && mounted) {
+        showGoogleSignInError(context, error);
+      }
+    } on PlatformException catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
+    } on StateError catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
+    } on UnsupportedError catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -148,10 +175,9 @@ class _LoginScreenState extends State<LoginScreen> {
             const AuthDivider(),
             const SizedBox(height: 14),
             AuthGoogleButton(
-              onPressed: () => showAuthDemoMessage(
-                context,
-                'Masuk dengan Google belum tersedia.',
-              ),
+              key: const ValueKey('login-google'),
+              onPressed: _submitGoogle,
+              isLoading: _isLoading,
             ),
             const SizedBox(height: 14),
             const AuthDemoNotice(),

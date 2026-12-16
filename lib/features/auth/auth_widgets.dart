@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 
@@ -275,9 +278,14 @@ class AuthDivider extends StatelessWidget {
 }
 
 class AuthGoogleButton extends StatelessWidget {
-  const AuthGoogleButton({super.key, required this.onPressed});
+  const AuthGoogleButton({
+    super.key,
+    required this.onPressed,
+    this.isLoading = false,
+  });
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -285,9 +293,8 @@ class AuthGoogleButton extends StatelessWidget {
     return SizedBox(
       height: 46,
       width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        label: const Text('Google'),
+      child: OutlinedButton(
+        onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.onSurface,
           backgroundColor: colors.surfaceContainerHighest,
@@ -296,9 +303,52 @@ class AuthGoogleButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (isLoading) ...[
+              const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+            ] else ...[
+              const Text(
+                'G',
+                style: TextStyle(
+                  color: Color(0xFF4285F4),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Text(VibrLocalizations.text(context, 'Lanjutkan dengan Google')),
+          ],
+        ),
       ),
     );
   }
+}
+
+void showGoogleSignInError(BuildContext context, Object error) {
+  final message = switch (error) {
+    ApiException() => error.message,
+    GoogleSignInException() =>
+      error.description ?? 'Login Google gagal. Silakan coba lagi.',
+    PlatformException() =>
+      error.message ?? 'Login Google gagal. Periksa konfigurasi aplikasi.',
+    StateError() => error.message.toString(),
+    UnsupportedError() => error.message ?? 'Login Google tidak didukung.',
+    _ => 'Login Google gagal. Periksa koneksi dan konfigurasi, lalu coba lagi.',
+  };
+  showTopToast(
+    context,
+    title: 'Login Google gagal',
+    message: message,
+    icon: Icons.error_outline_rounded,
+    iconColor: AppColors.red,
+  );
 }
 
 class AuthDemoNotice extends StatelessWidget {
@@ -310,7 +360,7 @@ class AuthDemoNotice extends StatelessWidget {
     return Text(
       VibrLocalizations.text(
         context,
-        'Mode demo: autentikasi belum terhubung ke server.',
+        'Login Google terhubung ke server; login email masih dalam mode demo.',
       ),
       textAlign: TextAlign.center,
       style: style?.copyWith(fontSize: 10),

@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/network/api_exception.dart';
 import 'auth_widgets.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     super.key,
     required this.onRegister,
+    required this.onGoogleSignIn,
     required this.onSignIn,
   });
 
   final Future<void> Function(String name, String email, String password)
   onRegister;
+  final Future<void> Function() onGoogleSignIn;
   final VoidCallback onSignIn;
 
   @override
@@ -58,6 +63,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _submitGoogle() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await widget.onGoogleSignIn();
+    } on ApiException catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
+    } on GoogleSignInException catch (error) {
+      if (error.code != GoogleSignInExceptionCode.canceled && mounted) {
+        showGoogleSignInError(context, error);
+      }
+    } on PlatformException catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
+    } on StateError catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
+    } on UnsupportedError catch (error) {
+      if (mounted) showGoogleSignInError(context, error);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -210,10 +237,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const AuthDivider(),
             const SizedBox(height: 14),
             AuthGoogleButton(
-              onPressed: () => showAuthDemoMessage(
-                context,
-                'Pendaftaran dengan Google belum tersedia.',
-              ),
+              key: const ValueKey('register-google'),
+              onPressed: _submitGoogle,
+              isLoading: _isLoading,
             ),
             const SizedBox(height: 14),
             const AuthDemoNotice(),
