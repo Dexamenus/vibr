@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:dio/dio.dart';
 
 import 'api_config.dart';
 import 'api_exception.dart';
@@ -9,14 +10,24 @@ class ApiClient {
   ApiClient({
     String baseUrl = ApiConfig.baseUrl,
     this.tokenProvider,
-    HttpClient? httpClient,
+    Dio? dio,
     this.timeout = const Duration(seconds: 20),
   }) : _baseUri = _parseBaseUri(baseUrl),
-       _httpClient = httpClient ?? HttpClient();
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: timeout,
+               sendTimeout: timeout,
+               receiveTimeout: timeout,
+               headers: const {'Accept': 'application/json'},
+               validateStatus: (status) => status != null,
+             ),
+           );
 
   final Uri _baseUri;
   final FutureOr<String?> Function()? tokenProvider;
-  final HttpClient _httpClient;
+  final Dio _dio;
   final Duration timeout;
 
   Future<Object?> get(
@@ -54,52 +65,40 @@ class ApiClient {
     final token = authenticated ? await tokenProvider?.call() : null;
 
     try {
-      final response = await _send(
-        method.toUpperCase(),
-        uri,
-        token: token,
-        body: body,
-      ).timeout(timeout);
+      final response = await _dio.request<Object?>(
+        uri.toString(),
+        data: body,
+        options: Options(
+          method: method.toUpperCase(),
+          headers: {
+            'Accept': 'application/json',
+            if (token != null && token.isNotEmpty)
+              'Authorization': 'Bearer $token',
+          },
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+          validateStatus: (status) => status != null,
+        ),
+      );
 
-      return _parseResponse(response.statusCode, response.body);
-    } on TimeoutException {
-      throw const ApiException(
-        message: 'Permintaan ke server melewati batas waktu.',
-      );
-    } on SocketException catch (error) {
-      throw ApiException(
-        message: 'Tidak dapat terhubung ke server: ${error.message}',
-      );
-    } on HttpException catch (error) {
-      throw ApiException(
-        message: 'Komunikasi dengan server gagal: ${error.message}',
-      );
+      return _parseResponse(response.statusCode ?? 0, response.data);
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const ApiException(
+          message: 'Permintaan ke server melewati batas waktu.',
+        );
+      }
+      if (error.type == DioExceptionType.connectionError) {
+        throw const ApiException(message: 'Tidak dapat terhubung ke server.');
+      }
+      throw const ApiException(message: 'Komunikasi dengan server gagal.');
     }
   }
 
-  Future<_ApiResponse> _send(
-    String method,
-    Uri uri, {
-    required String? token,
-    required Object? body,
-  }) async {
-    final request = await _httpClient.openUrl(method, uri);
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    if (token != null && token.isNotEmpty) {
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-    }
-    if (body != null) {
-      request.headers.contentType = ContentType.json;
-      request.write(jsonEncode(body));
-    }
-
-    final response = await request.close();
-    final responseBody = await utf8.decoder.bind(response).join();
-    return _ApiResponse(response.statusCode, responseBody);
-  }
-
-  Object? _parseResponse(int statusCode, String body) {
-    if (body.isEmpty) {
+  Object? _parseResponse(int statusCode, Object? responseData) {
+    if (responseData == null) {
       if (statusCode < 200 || statusCode >= 300) {
         throw ApiException(
           message: 'Permintaan gagal dengan status HTTP $statusCode.',
@@ -110,13 +109,26 @@ class ApiClient {
     }
 
     Object? decoded;
-    try {
-      decoded = jsonDecode(body);
-    } on FormatException {
-      throw ApiException(
-        message: 'Server mengirim respons yang bukan JSON valid.',
-        statusCode: statusCode,
-      );
+    if (responseData is String) {
+      if (responseData.isEmpty) {
+        if (statusCode < 200 || statusCode >= 300) {
+          throw ApiException(
+            message: 'Permintaan gagal dengan status HTTP $statusCode.',
+            statusCode: statusCode,
+          );
+        }
+        return null;
+      }
+      try {
+        decoded = jsonDecode(responseData);
+      } on FormatException {
+        throw ApiException(
+          message: 'Server mengirim respons yang bukan JSON valid.',
+          statusCode: statusCode,
+        );
+      }
+    } else {
+      decoded = responseData;
     }
 
     if (decoded is Map<String, dynamic>) {
@@ -183,13 +195,6 @@ class ApiClient {
   }
 
   void close({bool force = false}) {
-    _httpClient.close(force: force);
+    _dio.close(force: force);
   }
-}
-
-class _ApiResponse {
-  const _ApiResponse(this.statusCode, this.body);
-
-  final int statusCode;
-  final String body;
 }
