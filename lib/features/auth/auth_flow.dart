@@ -221,13 +221,31 @@ class _AuthFlowState extends State<AuthFlow> {
     try {
       final brands = await _brandRepository.listBrands();
       if (brands.isNotEmpty) {
+        final brand = brands.first;
         await preferences.setString(
           AuthFlow.currentBrandIdPreferenceKey,
-          brands.first.id,
+          brand.id,
         );
+        await preferences.setString(
+          AuthFlow.brandNamePreferenceKey,
+          brand.name,
+        );
+        final industry = brand.industry?.trim();
+        if (industry != null && industry.isNotEmpty) {
+          await preferences.setString(
+            AuthFlow.brandIndustryPreferenceKey,
+            industry,
+          );
+        }
         await preferences.setBool(
           AuthFlow.setupCompletePreferenceKey,
           true,
+        );
+        widget.controller.updateBrandProfile(
+          name: brand.name,
+          industry: (industry != null && industry.isNotEmpty)
+              ? industry
+              : 'Belum dipilih',
         );
         setupComplete = true;
       } else {
@@ -309,34 +327,37 @@ class _AuthFlowState extends State<AuthFlow> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('account-created-dialog'),
-        backgroundColor: AppColors.surface,
-        icon: Icon(Icons.check_circle_outline, color: AppColors.accent),
-        title: Text(
-          VibrLocalizations.text(dialogContext, 'Akun berhasil dibuat'),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          VibrLocalizations.text(
-            dialogContext,
-            'Silakan masuk dengan akun barumu untuk melanjutkan.',
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          key: const ValueKey('account-created-dialog'),
+          backgroundColor: theme.colorScheme.surface,
+          icon: Icon(Icons.check_circle_outline, color: AppColors.accent),
+          title: Text(
+            VibrLocalizations.text(dialogContext, 'Akun berhasil dibuat'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
           ),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton(
-            key: const ValueKey('account-created-confirm'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              VibrLocalizations.text(dialogContext, 'Ke halaman Masuk'),
+          content: Text(
+            VibrLocalizations.text(
+              dialogContext,
+              'Silakan masuk dengan akun barumu untuk melanjutkan.',
             ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
           ),
-        ],
-      ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              key: const ValueKey('account-created-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                VibrLocalizations.text(dialogContext, 'Ke halaman Masuk'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

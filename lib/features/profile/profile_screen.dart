@@ -1,8 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/surface_card.dart';
+import '../../shared/widgets/top_toast.dart';
+import '../auth/auth_flow.dart';
+import '../auth/auth_repository.dart';
+import '../auth/brand_setup_screen.dart';
+import '../brands/brand_repository.dart';
 import 'profile_photo.dart';
 
 // Import seluruh halaman fitur profil
@@ -15,6 +24,7 @@ import 'library/library_screen.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
+    required this.controller,
     this.onBack,
     required this.onSignOut,
     required this.themeMode,
@@ -25,6 +35,7 @@ class ProfileScreen extends StatelessWidget {
     required this.onLocaleChanged,
   });
 
+  final AppController controller;
   final VoidCallback? onBack;
   final Future<void> Function() onSignOut;
   final ThemeMode themeMode;
@@ -77,6 +88,110 @@ class ProfileScreen extends StatelessWidget {
     if (shouldSignOut == true) {
       await onSignOut();
     }
+  }
+
+  String _brandSubtitle(BuildContext context) {
+    final t = (String value) => VibrLocalizations.text(context, value);
+    final name = controller.brandName.trim();
+    final industry = controller.brandIndustry.trim();
+    final hasIndustry =
+        industry.isNotEmpty &&
+        industry != 'Belum dipilih' &&
+        industry != 'Pilih industri';
+    if (name.isEmpty) return t('Atur nama, logo, dan industri merek');
+    if (hasIndustry) return '$name · ${t(industry)}';
+    return name;
+  }
+
+  Future<void> _openBrandSetup(BuildContext context) async {
+    final initialName = controller.brandName;
+    final initialIndustry = controller.brandIndustry;
+    final initialImageBytes = controller.brandImageBytes;
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (routeContext) => BrandSetupScreen(
+          isEditing: true,
+          initialBrandName: initialName,
+          initialIndustry: initialIndustry,
+          initialImageBytes: initialImageBytes,
+          onContinue: (name, industry, imageBytes) async {
+            await _saveBrandSetup(
+              routeContext,
+              name: name,
+              industry: industry,
+              imageBytes: imageBytes,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveBrandSetup(
+    BuildContext context, {
+    required String name,
+    required String industry,
+    required Uint8List? imageBytes,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final hasBackendSession =
+        preferences.getBool(AuthFlow.backendSessionPreferenceKey) ?? false;
+    final existingBrandId = preferences.getString(
+      AuthFlow.currentBrandIdPreferenceKey,
+    );
+
+    if (hasBackendSession) {
+      final tokenStore = SecureAccessTokenStore();
+      final brandRepository = BrandRepository(tokenReader: tokenStore.read);
+      try {
+        final normalizedIndustry = industry == 'Pilih industri'
+            ? null
+            : industry;
+        final brand =
+            (existingBrandId != null && existingBrandId.trim().isNotEmpty)
+            ? await brandRepository.updateBrand(
+                existingBrandId,
+                name: name,
+                industry: normalizedIndustry,
+              )
+            : await brandRepository.createBrand(
+                name: name,
+                industry: normalizedIndustry,
+              );
+        await preferences.setString(
+          AuthFlow.currentBrandIdPreferenceKey,
+          brand.id,
+        );
+      } catch (error) {
+        if (!context.mounted) return;
+        showTopToast(
+          context,
+          message:
+              '${VibrLocalizations.text(context, 'Brand gagal disimpan ke server.')} $error',
+          icon: Icons.error_outline_rounded,
+          iconColor: AppColors.red,
+        );
+        return;
+      } finally {
+        brandRepository.close();
+      }
+    }
+
+    await preferences.setString(AuthFlow.brandNamePreferenceKey, name);
+    await preferences.setString(AuthFlow.brandIndustryPreferenceKey, industry);
+    await preferences.setBool(AuthFlow.setupCompletePreferenceKey, true);
+
+    controller.updateBrandProfile(
+      name: name,
+      industry: industry,
+      imageBytes: imageBytes,
+    );
+
+    if (!context.mounted) return;
+    showTopToast(context, message: 'Setup brand berhasil disimpan.');
+    Navigator.pop(context);
   }
 
   @override
@@ -188,6 +303,16 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 16),
 
                   // Menu Items
+                  ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) => _buildMenuItem(
+                      context: context,
+                      icon: Icons.storefront_outlined,
+                      title: t('Setup Brand'),
+                      value: _brandSubtitle(context),
+                      onTap: () => _openBrandSetup(context),
+                    ),
+                  ),
                   _buildMenuItem(
                     context: context,
                     icon: Icons.camera_alt_outlined,

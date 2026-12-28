@@ -8,6 +8,7 @@ import 'core/localization/vibr_localizations.dart';
 import 'core/state/app_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_flow.dart';
+import 'features/chatbot/chatbot_screen.dart';
 import 'features/create/create_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/insights/insights_screen.dart';
@@ -321,6 +322,14 @@ class _VibrHomeState extends State<_VibrHome> {
     await widget.controller.syncFromBackend();
   }
 
+  void _openChatbot() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ChatbotScreen(controller: widget.controller),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -379,6 +388,7 @@ class _VibrHomeState extends State<_VibrHome> {
                   onTabChanged: (tab) => _insightsTab = tab,
                 ),
                 ProfileScreen(
+                  controller: widget.controller,
                   onBack: () => _onNavigationSelected(0),
                   onSignOut: widget.onSignOut,
                   themeMode: widget.themeMode,
@@ -393,9 +403,60 @@ class _VibrHomeState extends State<_VibrHome> {
           ),
         ),
       ),
+      floatingActionButton: _ChatbotFloatingButton(onPressed: _openChatbot),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: AppBottomNavigation(
         selectedIndex: _selectedIndex,
         onSelected: _onNavigationSelected,
+      ),
+    );
+  }
+}
+
+class _ChatbotFloatingButton extends StatelessWidget {
+  const _ChatbotFloatingButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: VibrLocalizations.text(context, 'Asisten AI'),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          FloatingActionButton(
+            key: const ValueKey('chatbot-fab'),
+            heroTag: 'chatbot-fab',
+            onPressed: onPressed,
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(Icons.auto_awesome_rounded, size: 24),
+          ),
+          Positioned(
+            top: -2,
+            right: -2,
+            child: IgnorePointer(
+              child: Container(
+                width: 13,
+                height: 13,
+                decoration: BoxDecoration(
+                  color: AppColors.teal,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    width: 2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

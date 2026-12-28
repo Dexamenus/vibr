@@ -7,6 +7,7 @@ import '../../../shared/widgets/surface_card.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../social/backend_social_connection.dart';
 import '../../social/social_account_repository.dart';
+import '../../social/social_connect_steps_dialog.dart';
 
 class ConnectionsScreen extends StatefulWidget {
   const ConnectionsScreen({super.key});
@@ -71,6 +72,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     required bool isConnecting,
   }) async {
     if (isConnecting || _isLoading) return;
+    final shouldContinue = await showSocialConnectStepsDialog(
+      context,
+      platform: conn.platform,
+    );
+    if (!shouldContinue || !mounted) return;
+
     setState(() => setConnecting(true));
     try {
       final ok = await conn.authorize();

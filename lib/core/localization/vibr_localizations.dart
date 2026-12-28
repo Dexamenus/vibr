@@ -518,6 +518,48 @@ abstract final class VibrLocalizations {
     'Beri AI-mu suara yang sesuai dengan merekmu.':
         'Give your AI a voice that fits your brand.',
     'Nama merek': 'Brand name',
+    'Setup Brand': 'Brand Setup',
+    'Atur nama, logo, dan industri merek':
+        'Set your brand name, logo, and industry',
+    'Setup brand berhasil disimpan.': 'Brand setup saved.',
+    'Brand gagal disimpan ke server.': 'Could not save brand to server.',
+    'Asisten AI': 'AI Assistant',
+    'Asisten AI Vibr': 'Vibr AI Assistant',
+    'Siap membantu ide & strategi': 'Ready to help with ideas & strategy',
+    'Percakapan baru': 'New conversation',
+    'Tulis pesan untuk Asisten AI...': 'Write a message to AI Assistant...',
+    'Pesan disalin ke clipboard.': 'Message copied to clipboard.',
+    'Ide konten hari ini': "Today's content ideas",
+    'Buat caption Instagram': 'Write an Instagram caption',
+    'Tips jadwal posting': 'Posting schedule tips',
+    'Strategi branding': 'Branding strategy',
+    'Hubungkan Threads': 'Connect Threads',
+    'Ikuti langkah berikut sebelum memilih dan menautkan akun Instagram ke ruang kerjamu.':
+        'Follow these steps before choosing and linking your Instagram account to your workspace.',
+    'Ikuti langkah berikut sebelum memilih dan menautkan Halaman Facebook ke ruang kerjamu.':
+        'Follow these steps before choosing and linking your Facebook Page to your workspace.',
+    'Ikuti langkah berikut sebelum memilih dan menautkan akun Threads ke ruang kerjamu.':
+        'Follow these steps before choosing and linking your Threads account to your workspace.',
+    'Kamu akan diarahkan ke jendela login resmi Meta/Instagram.':
+        'You will be directed to the official Meta/Instagram login window.',
+    'Kamu akan diarahkan ke jendela login resmi Facebook.':
+        'You will be directed to the official Facebook login window.',
+    'Kamu akan diarahkan ke jendela login resmi Threads/Meta.':
+        'You will be directed to the official Threads/Meta login window.',
+    'Pastikan akun bertipe Bisnis atau Kreator dan terhubung ke Halaman Facebook.':
+        'Make sure your account is Business or Creator and linked to a Facebook Page.',
+    'Setujui akses yang diperlukan untuk menerbitkan dan mengelola konten.':
+        'Approve the permissions needed to publish and manage content.',
+    'Setujui akses yang diperlukan untuk mengelola dan memublikasikan konten.':
+        'Approve the permissions needed to manage and publish content.',
+    'Setujui akses yang diperlukan untuk memublikasikan konten.':
+        'Approve the permissions needed to publish content.',
+    'Tutup jendela jika tidak tertutup otomatis; status koneksi akan diperbarui.':
+        'Close the window if it does not close automatically; connection status will update.',
+    'Masuk ke akun Threads': 'Sign in to your Threads account',
+    'Pilih akun Threads': 'Choose a Threads account',
+    'Pilih profil Threads yang ingin digunakan untuk merekmu.':
+        'Choose the Threads profile you want to use for your brand.',
     'Nama merek wajib diisi.': 'Brand name is required.',
     'Masukkan nama merek': 'Enter your brand name',
     'Industri': 'Industry',

@@ -13,17 +13,25 @@ import 'auth_widgets.dart';
 class BrandSetupScreen extends StatefulWidget {
   const BrandSetupScreen({
     super.key,
-    required this.onSkip,
+    this.onSkip,
     required this.onContinue,
+    this.isEditing = false,
+    this.initialBrandName,
+    this.initialIndustry,
+    this.initialImageBytes,
   });
 
-  final Future<void> Function() onSkip;
+  final Future<void> Function()? onSkip;
   final Future<void> Function(
     String brandName,
     String industry,
     Uint8List? imageBytes,
   )
   onContinue;
+  final bool isEditing;
+  final String? initialBrandName;
+  final String? initialIndustry;
+  final Uint8List? initialImageBytes;
 
   @override
   State<BrandSetupScreen> createState() => _BrandSetupScreenState();
@@ -47,7 +55,8 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
   final _imagePicker = ImagePicker();
   final _facebookConnection = FacebookDemoConnection();
   final _instagramConnection = InstagramDemoConnection();
-  String _industry = _industries.first;
+  late final List<String> _availableIndustries;
+  late String _industry;
   Uint8List? _imageBytes;
   bool _isLoading = false;
   bool _isFacebookConnected = false;
@@ -58,8 +67,32 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
   @override
   void initState() {
     super.initState();
-    _loadFacebookConnection();
-    _loadInstagramConnection();
+    final initialName = widget.initialBrandName?.trim();
+    if (initialName != null && initialName.isNotEmpty) {
+      _brandNameController.text = initialName;
+    }
+
+    final initialIndustry = widget.initialIndustry?.trim();
+    final hasCustomIndustry =
+        initialIndustry != null &&
+        initialIndustry.isNotEmpty &&
+        initialIndustry != 'Belum dipilih' &&
+        !_industries.contains(initialIndustry);
+    _availableIndustries = hasCustomIndustry
+        ? [..._industries, initialIndustry]
+        : _industries;
+    _industry =
+        (initialIndustry != null &&
+            _availableIndustries.contains(initialIndustry))
+        ? initialIndustry
+        : _availableIndustries.first;
+
+    _imageBytes = widget.initialImageBytes;
+
+    if (!widget.isEditing) {
+      _loadFacebookConnection();
+      _loadInstagramConnection();
+    }
   }
 
   Future<void> _loadFacebookConnection() async {
@@ -126,9 +159,11 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
   }
 
   Future<void> _skip() async {
+    final onSkip = widget.onSkip;
+    if (onSkip == null) return;
     setState(() => _isLoading = true);
     try {
-      await widget.onSkip();
+      await onSkip();
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -174,9 +209,36 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEditing = widget.isEditing;
+    final backgroundColor = isEditing
+        ? theme.scaffoldBackgroundColor
+        : AppColors.background;
+    final primaryTextColor = isEditing
+        ? theme.colorScheme.onSurface
+        : Colors.white;
+    final mutedTextColor = isEditing
+        ? theme.colorScheme.onSurfaceVariant
+        : AppColors.muted;
+    final dropdownColor = isEditing
+        ? theme.colorScheme.surfaceContainerHighest
+        : AppColors.surfaceRaised;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: backgroundColor,
+      appBar: isEditing
+          ? AppBar(
+              backgroundColor: backgroundColor,
+              titleSpacing: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: _isLoading ? null : () => Navigator.pop(context),
+              ),
+              title: Text(VibrLocalizations.text(context, 'Setup Brand')),
+            )
+          : null,
       body: SafeArea(
+        top: !isEditing,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
@@ -188,25 +250,31 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            const Expanded(child: AuthBrand()),
-                            TextButton(
-                              onPressed: _isLoading ? null : _skip,
-                              child: Text(
-                                VibrLocalizations.text(context, 'Lewati'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
+                        if (!isEditing) ...[
+                          Row(
+                            children: [
+                              const Expanded(child: AuthBrand()),
+                              if (widget.onSkip != null)
+                                TextButton(
+                                  onPressed: _isLoading ? null : _skip,
+                                  child: Text(
+                                    VibrLocalizations.text(context, 'Lewati'),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                        ],
                         Text(
                           VibrLocalizations.text(
                             context,
                             'Ceritakan tentang\nmerekmu',
                           ),
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(fontSize: 24, height: 1.15),
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: primaryTextColor,
+                            fontSize: 24,
+                            height: 1.15,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -214,15 +282,13 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                             context,
                             'Beri AI-mu suara yang sesuai dengan merekmu.',
                           ),
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: mutedTextColor, fontSize: 12),
                         ),
                         const SizedBox(height: 18),
                         _BrandImagePicker(
                           imageBytes: _imageBytes,
                           onTap: _pickBrandImage,
+                          isEditing: isEditing,
                         ),
                         const SizedBox(height: 16),
                         Form(
@@ -230,7 +296,10 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const _FieldLabel('Nama merek'),
+                              _FieldLabel(
+                                'Nama merek',
+                                color: primaryTextColor,
+                              ),
                               const SizedBox(height: 7),
                               TextFormField(
                                 key: const ValueKey('brand-name-field'),
@@ -243,8 +312,8 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                                         context,
                                         'Nama merek wajib diisi.',
                                       ),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: primaryTextColor,
                                   fontSize: 12,
                                 ),
                                 decoration: InputDecoration(
@@ -252,26 +321,29 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                                     context,
                                     'Masukkan nama merek',
                                   ),
-                                  contentPadding: EdgeInsets.symmetric(
+                                  contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 13,
                                     vertical: 12,
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 13),
-                              const _FieldLabel('Industri'),
+                              _FieldLabel(
+                                'Industri',
+                                color: primaryTextColor,
+                              ),
                               const SizedBox(height: 7),
                               DropdownButtonFormField<String>(
                                 key: const ValueKey('brand-industry-dropdown'),
                                 initialValue: _industry,
-                                dropdownColor: AppColors.surfaceRaised,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                dropdownColor: dropdownColor,
+                                style: TextStyle(
+                                  color: primaryTextColor,
                                   fontSize: 12,
                                 ),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.keyboard_arrow_down_rounded,
-                                  color: AppColors.muted,
+                                  color: mutedTextColor,
                                 ),
                                 decoration: const InputDecoration(
                                   contentPadding: EdgeInsets.symmetric(
@@ -280,7 +352,7 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                                   ),
                                 ),
                                 items: [
-                                  for (final industry in _industries)
+                                  for (final industry in _availableIndustries)
                                     DropdownMenuItem(
                                       value: industry,
                                       child: Text(
@@ -300,29 +372,34 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        const _FieldLabel('Hubungkan akunmu'),
-                        const SizedBox(height: 8),
-                        _SocialAccountCard(
-                          actionKey: const ValueKey('instagram-brand-connect'),
-                          icon: Icons.camera_alt_outlined,
-                          name: 'Instagram',
-                          isConnected: _isInstagramConnected,
-                          isLoading: _isConnectingInstagram,
-                          onConnect: _connectInstagram,
-                        ),
-                        const SizedBox(height: 8),
-                        _SocialAccountCard(
-                          actionKey: const ValueKey('facebook-brand-connect'),
-                          icon: Icons.facebook_rounded,
-                          name: VibrLocalizations.text(
-                            context,
-                            'Halaman Facebook',
+                        if (!isEditing) ...[
+                          const SizedBox(height: 16),
+                          _FieldLabel(
+                            'Hubungkan akunmu',
+                            color: primaryTextColor,
                           ),
-                          isConnected: _isFacebookConnected,
-                          isLoading: _isConnectingFacebook,
-                          onConnect: _connectFacebook,
-                        ),
+                          const SizedBox(height: 8),
+                          _SocialAccountCard(
+                            actionKey: const ValueKey('instagram-brand-connect'),
+                            icon: Icons.camera_alt_outlined,
+                            name: 'Instagram',
+                            isConnected: _isInstagramConnected,
+                            isLoading: _isConnectingInstagram,
+                            onConnect: _connectInstagram,
+                          ),
+                          const SizedBox(height: 8),
+                          _SocialAccountCard(
+                            actionKey: const ValueKey('facebook-brand-connect'),
+                            icon: Icons.facebook_rounded,
+                            name: VibrLocalizations.text(
+                              context,
+                              'Halaman Facebook',
+                            ),
+                            isConnected: _isFacebookConnected,
+                            isLoading: _isConnectingFacebook,
+                            onConnect: _connectFacebook,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -331,7 +408,7 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                   padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
                   child: AuthPrimaryButton(
                     key: const ValueKey('brand-continue'),
-                    label: 'Lanjutkan',
+                    label: isEditing ? 'Simpan perubahan' : 'Lanjutkan',
                     isLoading: _isLoading,
                     onPressed: _continue,
                   ),
@@ -346,15 +423,29 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
 }
 
 class _BrandImagePicker extends StatelessWidget {
-  const _BrandImagePicker({required this.imageBytes, required this.onTap});
+  const _BrandImagePicker({
+    required this.imageBytes,
+    required this.onTap,
+    this.isEditing = false,
+  });
 
   final Uint8List? imageBytes;
   final VoidCallback onTap;
+  final bool isEditing;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final surfaceColor = isEditing
+        ? theme.colorScheme.surface
+        : AppColors.surface;
+    final titleColor = isEditing ? theme.colorScheme.onSurface : Colors.white;
+    final subtitleColor = isEditing
+        ? theme.colorScheme.onSurfaceVariant
+        : AppColors.muted;
+
     return Material(
-      color: AppColors.surface,
+      color: surfaceColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         key: const ValueKey('brand-image-picker'),
@@ -375,25 +466,25 @@ class _BrandImagePicker extends StatelessWidget {
                       color: AppColors.accent,
                       size: 22,
                     ),
-                    SizedBox(height: 7),
+                    const SizedBox(height: 7),
                     Text(
                       VibrLocalizations.text(
                         context,
                         'Pilih file untuk diunggah',
                       ),
                       style: TextStyle(
-                        color: Colors.white,
+                        color: titleColor,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
                       VibrLocalizations.text(
                         context,
                         'JPG atau PNG · Maks. 10 MB',
                       ),
-                      style: TextStyle(color: AppColors.muted, fontSize: 9),
+                      style: TextStyle(color: subtitleColor, fontSize: 9),
                     ),
                   ],
                 )
@@ -412,16 +503,17 @@ class _BrandImagePicker extends StatelessWidget {
 }
 
 class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.label);
+  const _FieldLabel(this.label, {this.color = Colors.white});
 
   final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Text(
       VibrLocalizations.text(context, label),
-      style: const TextStyle(
-        color: Colors.white,
+      style: TextStyle(
+        color: color,
         fontSize: 11,
         fontWeight: FontWeight.w500,
       ),
