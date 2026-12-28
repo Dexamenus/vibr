@@ -238,7 +238,7 @@ abstract final class VibrLocalizations {
         'Google sign-in is not available yet.',
     'Pendaftaran dengan Google belum tersedia.':
         'Google sign-up is not available yet.',
-    'Login Google terhubung ke server; login email masih dalam mode demo.': 'Google sign-in is connected to the server; email sign-in remains in demo mode.',
+    'Semua login terhubung ke server VIBR.': 'All sign-in methods are connected to the VIBR server.',
     'Login Google gagal': 'Google sign-in failed',
     'Login Google gagal. Silakan coba lagi.':
         'Google sign-in failed. Please try again.',

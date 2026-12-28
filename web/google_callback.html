@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VIBR · Google Sign-In</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0a0a0f;
+      color: #e4e4e7;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .msg { font-size: 13px; color: #a3a3a3; }
+  </style>
+</head>
+<body>
+  <div class="msg">Signing in…</div>
+  <script>
+    (function () {
+      // Google implicit-flow response_type=id_token mengirim token di URL
+      // fragment: #id_token=XXX&state=YYY (atau #error=... kalau gagal).
+      var fragment = (window.location.hash || '').replace(/^#/, '');
+      var fParams = new URLSearchParams(fragment);
+      // Fallback: query string juga dibaca, buat kasus Google balas error di
+      // query (jarang, tapi aman).
+      var qParams = new URLSearchParams(window.location.search || '');
+
+      var payload = {
+        type: 'vibr-google-signin',
+        idToken: fParams.get('id_token'),
+        state: fParams.get('state') || qParams.get('state'),
+        error: fParams.get('error') || qParams.get('error'),
+      };
+
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(payload, window.location.origin);
+      }
+      setTimeout(function () { window.close(); }, 100);
+    })();
+  </script>
+</body>
+</html>

@@ -47,6 +47,12 @@ class _LoginScreenState extends State<LoginScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+    } on ApiException catch (error) {
+      if (mounted) showAuthError(context, error, title: 'Gagal masuk');
+    } on StateError catch (error) {
+      if (mounted) showAuthError(context, error, title: 'Gagal masuk');
+    } catch (error) {
+      if (mounted) showAuthError(context, error, title: 'Gagal masuk');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -174,10 +180,10 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 22),
             const AuthDivider(),
             const SizedBox(height: 14),
-            AuthGoogleButton(
-              key: const ValueKey('login-google'),
+            AuthGoogleSmartButton(
               onPressed: _submitGoogle,
               isLoading: _isLoading,
+              buttonKey: const ValueKey('login-google'),
             ),
             const SizedBox(height: 14),
             const AuthDemoNotice(),
@@ -192,3 +198,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+

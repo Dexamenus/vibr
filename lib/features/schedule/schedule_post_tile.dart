@@ -8,6 +8,29 @@ import '../../shared/widgets/social_platform_icon.dart';
 
 enum SchedulePostAction { details, edit, delete }
 
+Widget _tileThumb(SocialPost post) {
+  if (post.imageBytes != null) {
+    return Image.memory(post.imageBytes!, fit: BoxFit.cover);
+  }
+  if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
+    return Image.network(
+      post.imageUrl!,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => const ColoredBox(
+        color: Color(0x11FFFFFF),
+        child: Icon(Icons.broken_image_outlined),
+      ),
+    );
+  }
+  if (post.isFromBackend) {
+    return const ColoredBox(
+      color: Color(0x11FFFFFF),
+      child: Icon(Icons.text_fields_rounded, size: 20, color: Color(0x66FFFFFF)),
+    );
+  }
+  return Image.asset('assets/img/Violet orbits artwork.png', fit: BoxFit.cover);
+}
+
 class SchedulePostTile extends StatelessWidget {
   const SchedulePostTile({
     super.key,
@@ -46,12 +69,7 @@ class SchedulePostTile extends StatelessWidget {
                 height: 54,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: post.imageBytes == null
-                      ? Image.asset(
-                          'assets/img/Violet orbits artwork.png',
-                          fit: BoxFit.cover,
-                        )
-                      : Image.memory(post.imageBytes!, fit: BoxFit.cover),
+                  child: _tileThumb(post),
                 ),
               ),
               const SizedBox(width: 11),

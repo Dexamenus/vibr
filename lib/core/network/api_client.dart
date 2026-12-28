@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
@@ -11,47 +10,102 @@ class ApiClient {
     String baseUrl = ApiConfig.baseUrl,
     this.tokenProvider,
     Dio? dio,
-    this.timeout = const Duration(seconds: 20),
-  }) : _baseUri = _parseBaseUri(baseUrl),
-       _dio =
-           dio ??
-           Dio(
-             BaseOptions(
-               connectTimeout: timeout,
-               sendTimeout: timeout,
-               receiveTimeout: timeout,
-               headers: const {'Accept': 'application/json'},
-               validateStatus: (status) => status != null,
-             ),
-           );
+    Duration timeout = const Duration(seconds: 20),
+  }) : _dio = dio ?? _buildDio(baseUrl, timeout) {
+    if (dio == null) {
+      _dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) async {
+            if (options.extra['authenticated'] != false) {
+              final token = await tokenProvider?.call();
+              if (token != null && token.isNotEmpty) {
+                options.headers['Authorization'] = 'Bearer $token';
+              }
+            }
+            handler.next(options);
+          },
+        ),
+      );
+    }
+  }
 
-  final Uri _baseUri;
-  final FutureOr<String?> Function()? tokenProvider;
   final Dio _dio;
-  final Duration timeout;
+  final FutureOr<String?> Function()? tokenProvider;
+
+  static Dio _buildDio(String baseUrl, Duration timeout) {
+    _validateBaseUrl(baseUrl);
+    final normalized = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+    return Dio(
+      BaseOptions(
+        baseUrl: normalized,
+        connectTimeout: timeout,
+        receiveTimeout: timeout,
+        sendTimeout: timeout,
+        headers: {'Accept': 'application/json'},
+        responseType: ResponseType.json,
+        // Jangan auto-throw: kita handle sendiri via _parseResponse biar
+        // bisa baca body error dari NestJS envelope ({success:false, message, errors}).
+        validateStatus: (_) => true,
+      ),
+    );
+  }
 
   Future<Object?> get(
     String path, {
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) {
-    return request('GET', path, query: query, authenticated: authenticated);
+    return request(
+      'GET',
+      path,
+      query: query,
+      authenticated: authenticated,
+      timeout: timeout,
+    );
   }
 
-  Future<Object?> post(String path, {Object? body, bool authenticated = true}) {
-    return request('POST', path, body: body, authenticated: authenticated);
+  Future<Object?> post(
+    String path, {
+    Object? body,
+    bool authenticated = true,
+    Duration? timeout,
+  }) {
+    return request(
+      'POST',
+      path,
+      body: body,
+      authenticated: authenticated,
+      timeout: timeout,
+    );
   }
 
   Future<Object?> patch(
     String path, {
     Object? body,
     bool authenticated = true,
+    Duration? timeout,
   }) {
-    return request('PATCH', path, body: body, authenticated: authenticated);
+    return request(
+      'PATCH',
+      path,
+      body: body,
+      authenticated: authenticated,
+      timeout: timeout,
+    );
   }
 
-  Future<Object?> delete(String path, {bool authenticated = true}) {
-    return request('DELETE', path, authenticated: authenticated);
+  Future<Object?> delete(
+    String path, {
+    bool authenticated = true,
+    Duration? timeout,
+  }) {
+    return request(
+      'DELETE',
+      path,
+      authenticated: authenticated,
+      timeout: timeout,
+    );
   }
 
   Future<Object?> request(
@@ -60,45 +114,46 @@ class ApiClient {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) async {
-    final uri = _buildUri(path, query);
-    final token = authenticated ? await tokenProvider?.call() : null;
+    final normalizedPath = path.startsWith('/') ? path.substring(1) : path;
+    final queryParameters = query == null
+        ? null
+        : <String, dynamic>{
+            for (final entry in query.entries)
+              if (entry.value != null) entry.key: entry.value,
+          };
 
     try {
-      final response = await _dio.request<Object?>(
-        uri.toString(),
+      final response = await _dio.request<dynamic>(
+        normalizedPath,
         data: body,
+        queryParameters: queryParameters,
         options: Options(
           method: method.toUpperCase(),
-          headers: {
-            'Accept': 'application/json',
-            if (token != null && token.isNotEmpty)
-              'Authorization': 'Bearer $token',
-          },
+          contentType: body == null ? null : Headers.jsonContentType,
+          extra: {'authenticated': authenticated},
           sendTimeout: timeout,
           receiveTimeout: timeout,
-          validateStatus: (status) => status != null,
         ),
       );
-
       return _parseResponse(response.statusCode ?? 0, response.data);
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.sendTimeout ||
-          error.type == DioExceptionType.receiveTimeout) {
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
         throw const ApiException(
           message: 'Permintaan ke server melewati batas waktu.',
         );
       }
-      if (error.type == DioExceptionType.connectionError) {
-        throw const ApiException(message: 'Tidak dapat terhubung ke server.');
-      }
-      throw const ApiException(message: 'Komunikasi dengan server gagal.');
+      throw ApiException(
+        message: 'Tidak dapat terhubung ke server: ${error.message ?? error.type.name}',
+      );
     }
   }
 
-  Object? _parseResponse(int statusCode, Object? responseData) {
-    if (responseData == null) {
+  Object? _parseResponse(int statusCode, Object? data) {
+    if (data == null || (data is String && data.isEmpty)) {
       if (statusCode < 200 || statusCode >= 300) {
         throw ApiException(
           message: 'Permintaan gagal dengan status HTTP $statusCode.',
@@ -108,35 +163,13 @@ class ApiClient {
       return null;
     }
 
-    Object? decoded;
-    if (responseData is String) {
-      if (responseData.isEmpty) {
-        if (statusCode < 200 || statusCode >= 300) {
-          throw ApiException(
-            message: 'Permintaan gagal dengan status HTTP $statusCode.',
-            statusCode: statusCode,
-          );
-        }
-        return null;
-      }
-      try {
-        decoded = jsonDecode(responseData);
-      } on FormatException {
-        throw ApiException(
-          message: 'Server mengirim respons yang bukan JSON valid.',
-          statusCode: statusCode,
-        );
-      }
-    } else {
-      decoded = responseData;
-    }
-
-    if (decoded is Map<String, dynamic>) {
-      final message = decoded['message']?.toString();
-      final errors = _readErrors(decoded['errors']);
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      final message = map['message']?.toString();
+      final errors = _readErrors(map['errors']);
       if (statusCode < 200 ||
           statusCode >= 300 ||
-          decoded['success'] == false) {
+          map['success'] == false) {
         throw ApiException(
           message:
               message ?? 'Permintaan gagal dengan status HTTP $statusCode.',
@@ -144,15 +177,17 @@ class ApiClient {
           errors: errors,
         );
       }
-      if (decoded.containsKey('data')) return decoded['data'];
-    } else if (statusCode < 200 || statusCode >= 300) {
+      if (map.containsKey('data')) return map['data'];
+      return map;
+    }
+
+    if (statusCode < 200 || statusCode >= 300) {
       throw ApiException(
         message: 'Permintaan gagal dengan status HTTP $statusCode.',
         statusCode: statusCode,
       );
     }
-
-    return decoded;
+    return data;
   }
 
   List<String> _readErrors(Object? value) {
@@ -163,21 +198,7 @@ class ApiClient {
     return const [];
   }
 
-  Uri _buildUri(String path, Map<String, Object?>? query) {
-    final normalizedPath = path.startsWith('/') ? path.substring(1) : path;
-    final uri = _baseUri.resolve(normalizedPath);
-    if (query == null || query.isEmpty) return uri;
-
-    return uri.replace(
-      queryParameters: {
-        ...uri.queryParameters,
-        for (final entry in query.entries)
-          if (entry.value != null) entry.key: entry.value.toString(),
-      },
-    );
-  }
-
-  static Uri _parseBaseUri(String value) {
+  static void _validateBaseUrl(String value) {
     final uri = Uri.tryParse(value);
     if (uri == null ||
         !uri.hasScheme ||
@@ -189,9 +210,6 @@ class ApiClient {
         'Must be an absolute HTTP(S) URL.',
       );
     }
-
-    final path = uri.path.endsWith('/') ? uri.path : '${uri.path}/';
-    return uri.replace(path: path);
   }
 
   void close({bool force = false}) {

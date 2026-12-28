@@ -146,7 +146,7 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
       if (!mounted) return;
       setState(() => _isInstagramConnected = connected);
       if (alreadyConnected && connected) {
-        showAuthDemoMessage(context, 'Instagram sudah terhubung di mode demo.');
+        showAuthDemoMessage(context, 'Instagram sudah terhubung.');
       }
     } finally {
       if (mounted) setState(() => _isConnectingInstagram = false);
@@ -165,7 +165,7 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
       if (!mounted) return;
       setState(() => _isFacebookConnected = connected);
       if (alreadyConnected && connected) {
-        showAuthDemoMessage(context, 'Facebook sudah terhubung di mode demo.');
+        showAuthDemoMessage(context, 'Facebook sudah terhubung.');
       }
     } finally {
       if (mounted) setState(() => _isConnectingFacebook = false);
@@ -471,7 +471,7 @@ class _SocialAccountCard extends StatelessWidget {
                 Text(
                   VibrLocalizations.text(
                     context,
-                    isConnected ? 'Terhubung · akun demo' : 'Belum terhubung',
+                    isConnected ? 'Terhubung' : 'Belum terhubung',
                   ),
                   style: TextStyle(
                     color: isConnected ? AppColors.teal : AppColors.red,

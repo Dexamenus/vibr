@@ -14,6 +14,7 @@ import 'features/insights/insights_screen.dart';
 import 'features/posts/post_detail_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/posts/published_posts_screen.dart';
+import 'features/schedule/schedule_create_dialog.dart';
 import 'features/schedule/schedule_post_list_screen.dart';
 import 'features/schedule/schedule_screen.dart';
 import 'shared/widgets/app_bottom_navigation.dart';
@@ -307,10 +308,17 @@ class _VibrHomeState extends State<_VibrHome> {
           initialDate: selectedDate,
           onPostTap: _openPostDetail,
           onPostEdit: _editPost,
-          onCreate: _openCreate,
+          onCreate: () => _openScheduleCreateDialog(context),
         ),
       ),
     );
+  }
+
+  Future<void> _openScheduleCreateDialog(BuildContext ctx) async {
+    final created = await ScheduleCreateDialog.show(ctx);
+    if (!mounted || !created) return;
+    // Trigger re-sync supaya schedule list auto-refresh.
+    await widget.controller.syncFromBackend();
   }
 
   @override
