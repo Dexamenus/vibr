@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in with Google</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0a0a0f;
+      color: #fff;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    h1 { font-size: 18px; font-weight: 600; margin: 0; }
+    p { color: #a3a3a3; font-size: 13px; margin: 0; text-align: center; max-width: 320px; }
+    #g-signin-container { min-height: 48px; }
+    #status { font-size: 12px; color: #737373; }
+    .error { color: #ef4444; }
+  </style>
+</head>
+<body>
+  <h1>Sign in to VIBR</h1>
+  <p>Pilih akun Google kamu untuk melanjutkan.</p>
+  <div id="g-signin-container"></div>
+  <div id="status">Memuat Google Sign-In...</div>
+
+  <script>
+    // Ambil client_id dari query string.
+    const params = new URLSearchParams(window.location.search);
+    const clientId = params.get('client_id');
+    const statusEl = document.getElementById('status');
+
+    if (!clientId) {
+      statusEl.textContent = 'Error: client_id tidak ada di URL.';
+      statusEl.className = 'error';
+    }
+
+    // Credential callback: GIS panggil ini setelah user pilih akun.
+    function handleCredential(response) {
+      const credential = response && response.credential;
+      if (!credential) {
+        statusEl.textContent = 'Error: credential kosong.';
+        statusEl.className = 'error';
+        return;
+      }
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(
+          { type: 'vibr-google-signin', credential: credential },
+          window.location.origin,
+        );
+      }
+      statusEl.textContent = 'Sukses! Menutup...';
+      setTimeout(() => window.close(), 300);
+    }
+
+    // Poll sampai GIS script ter-load.
+    function tryInit() {
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
+        setTimeout(tryInit, 100);
+        return;
+      }
+      if (!clientId) return;
+
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredential,
+        ux_mode: 'popup',
+        auto_select: false,
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById('g-signin-container'),
+        {
+          type: 'standard',
+          theme: 'filled_black',
+          size: 'large',
+          text: 'continue_with',
+          shape: 'pill',
+          logo_alignment: 'left',
+        },
+      );
+
+      statusEl.textContent = 'Klik tombol di atas untuk login.';
+    }
+
+    tryInit();
+
+    // Kalau popup ditutup tanpa login, opener nggak dapet apa-apa. Kirim event
+    // 'close' supaya opener bisa reset state loading.
+    window.addEventListener('beforeunload', () => {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(
+          { type: 'vibr-google-signin-closed' },
+          window.location.origin,
+        );
+      }
+    });
+  </script>
+</body>
+</html>

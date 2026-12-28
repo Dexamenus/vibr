@@ -1,5 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/auth/auth_flow.dart';
+import '../../features/posts/published_post_repository.dart';
+import '../../features/schedule/post_schedule.dart';
+import '../../features/schedule/schedule_repository.dart';
 import '../models/app_models.dart';
 
 class AppController extends ChangeNotifier {
@@ -123,6 +128,99 @@ class AppController extends ChangeNotifier {
   String brandName = 'Zahira Studio';
   String brandIndustry = 'Belum dipilih';
   Uint8List? brandImageBytes;
+  bool _syncedFromBackend = false;
+  Object? lastSyncError;
+
+  bool get syncedFromBackend => _syncedFromBackend;
+
+  Future<String?> _currentBrandId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+  }
+
+  // Sync _posts dari backend: GET schedules + GET published-posts, replace
+  // demo seed dengan data real. Dipanggil dari schedule_post_list_screen +
+  // published_posts_screen + home refresh.
+  Future<void> syncFromBackend({ScheduleRepository? scheduleRepo,
+      PublishedPostRepository? publishedRepo}) async {
+    final brandId = await _currentBrandId();
+    if (brandId == null || brandId.isEmpty) {
+      lastSyncError = 'Brand belum di-setup.';
+      return;
+    }
+    final sRepo = scheduleRepo ?? ScheduleRepository();
+    final pRepo = publishedRepo ?? PublishedPostRepository();
+    try {
+      final schedules = await sRepo.list(brandId: brandId);
+      final published = await pRepo.list(brandId: brandId);
+      final combined = <SocialPost>[
+        for (final s in schedules) _briefToSocialPost(s, defaultStatus: PostStatus.scheduled),
+        for (final p in published) _briefToSocialPost(p, defaultStatus: PostStatus.published),
+      ];
+      _posts = combined;
+      _syncedFromBackend = true;
+      lastSyncError = null;
+      notifyListeners();
+    } catch (error) {
+      lastSyncError = error;
+    } finally {
+      if (scheduleRepo == null) sRepo.close();
+      if (publishedRepo == null) pRepo.close();
+    }
+  }
+
+  SocialPost _briefToSocialPost(
+    PostScheduleBrief brief, {
+    required PostStatus defaultStatus,
+  }) {
+    final status = switch (brief.status) {
+      PostScheduleStatus.draft => PostStatus.draft,
+      PostScheduleStatus.scheduled => PostStatus.scheduled,
+      PostScheduleStatus.publishing => PostStatus.scheduled,
+      PostScheduleStatus.published => PostStatus.published,
+      PostScheduleStatus.failed => PostStatus.scheduled,
+      PostScheduleStatus.canceled => PostStatus.draft,
+      PostScheduleStatus.unknown => defaultStatus,
+    };
+    final platformLabel = _platformLabel(brief.platform);
+    return SocialPost(
+      id: brief.id,
+      caption: brief.caption?.trim().isNotEmpty == true
+          ? brief.caption!
+          : brief.title,
+      platform: platformLabel,
+      platforms: [platformLabel],
+      scheduledAt: brief.scheduledAt ?? brief.publishedAt ?? DateTime.now(),
+      status: status,
+      format: _formatFromPostType(brief.postType),
+      imageUrl: brief.thumbnailUrl,
+      isFromBackend: true,
+    );
+  }
+
+  String _platformLabel(String? raw) {
+    switch (raw) {
+      case 'facebook':
+        return 'Facebook';
+      case 'instagram':
+        return 'Instagram';
+      case 'threads':
+        return 'Threads';
+      default:
+        return 'Instagram';
+    }
+  }
+
+  String _formatFromPostType(String? type) {
+    switch (type) {
+      case 'story':
+        return 'Story';
+      case 'reel':
+        return 'Reel';
+      default:
+        return 'Gambar 1:1';
+    }
+  }
 
   List<SocialPost> get posts {
     final result = [..._posts]

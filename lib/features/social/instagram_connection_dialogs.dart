@@ -30,8 +30,8 @@ Future<bool> ensureInstagramConnected(
     if (context.mounted) {
       showTopToast(
         context,
-        title: 'Koneksi belum tersimpan',
-        message: 'Coba hubungkan Instagram kembali.',
+        title: 'Instagram belum terhubung',
+        message: connection.lastError ?? 'Coba hubungkan Instagram kembali.',
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -44,7 +44,7 @@ Future<bool> ensureInstagramConnected(
       context,
       title: 'Instagram berhasil terhubung',
       message:
-          '${VibrLocalizations.text(context, 'Akun demo')} '
+          '${VibrLocalizations.text(context, 'Akun')} '
           '${connection.account} '
           '${VibrLocalizations.text(context, 'siap digunakan.')}',
       icon: Icons.check_circle_outline_rounded,
@@ -120,15 +120,9 @@ class _InstagramStatusDialog extends StatelessWidget {
                   value: 'Belum ditautkan',
                 ),
                 const SizedBox(height: 9),
-                const _InfoRow(label: 'Otorisasi', value: 'Simulasi demo'),
+                const _InfoRow(label: 'Otorisasi', value: 'Meta OAuth'),
               ],
             ),
-          ),
-          const SizedBox(height: 14),
-          const _DemoNotice(
-            message:
-                'Koneksi ini hanya simulasi. Tidak ada akun Instagram sungguhan '
-                'yang diakses atau kata sandi yang diminta.',
           ),
         ],
       ),
@@ -190,7 +184,7 @@ class _InstagramConnectDialog extends StatelessWidget {
     return _InstagramDialogShell(
       title: 'Hubungkan Instagram',
       description:
-          'Ikuti langkah berikut untuk menautkan akun demo Instagram ke '
+          'Ikuti langkah berikut untuk menautkan akun Instagram ke '
           'ruang kerjamu.',
       onClose: () => Navigator.of(context).pop(false),
       body: Column(
@@ -216,12 +210,6 @@ class _InstagramConnectDialog extends StatelessWidget {
             title: 'Kembali ke ruang kerja',
             subtitle: 'Status koneksi akan diperbarui setelah selesai.',
             isLast: true,
-          ),
-          SizedBox(height: 8),
-          _DemoNotice(
-            message:
-                'Mode demo: tombol di bawah hanya menandai akun '
-                '@zahira.studio sebagai terhubung di perangkat ini.',
           ),
         ],
       ),
@@ -263,7 +251,7 @@ class _InstagramConnectDialog extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    VibrLocalizations.text(context, 'Simulasikan koneksi'),
+                    VibrLocalizations.text(context, 'Lanjutkan ke Instagram'),
                   ),
                 ),
               ),

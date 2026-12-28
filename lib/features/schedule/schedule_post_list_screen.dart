@@ -33,6 +33,8 @@ class _SchedulePostListScreenState extends State<SchedulePostListScreen> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    // Sync real schedules dari backend; controller notifyListeners trigger rebuild.
+    widget.controller.syncFromBackend();
   }
 
   @override

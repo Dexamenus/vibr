@@ -33,6 +33,34 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <!-- OAuth popup auto-close:
+       Backend redirect popup ke /brand/:id/connections setelah connect social
+       (FB/IG/Threads) atau ke /canva/success setelah Canva. Daripada full-boot
+       Flutter di popup window, kita deteksi mode popup + URL callback → close
+       immediately. Parent window-nya (Flutter utama) lagi polling status, jadi
+       UI tetap update ke "Terhubung". -->
+  <script>
+  (function () {
+    try {
+      if (window.opener && !window.opener.closed) {
+        var p = window.location.pathname || '';
+        var isSocialCb = p.indexOf('/brand/') === 0 && p.indexOf('/connections') > 0;
+        var isCanvaCb = p.indexOf('/canva') === 0;
+        if (isSocialCb || isCanvaCb) {
+          try {
+            window.opener.postMessage(
+              { type: 'vibr-oauth-complete' },
+              window.location.origin
+            );
+          } catch (e) {}
+          window.close();
+          return;
+        }
+      }
+    } catch (e) {}
+  })();
+  </script>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

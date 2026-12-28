@@ -2,15 +2,23 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/show_demo_message.dart';
 import '../../shared/widgets/surface_card.dart';
+import '../../shared/widgets/top_toast.dart';
+import '../ai/ai_repository.dart';
+import '../auth/auth_flow.dart';
+import '../media/media_repository.dart';
+import '../schedule/schedule_repository.dart';
+import '../social/social_account_repository.dart';
 part 'create_dialogs.dart';
 part 'create_date_time_picker.dart';
 part 'create_form_widgets.dart';
@@ -52,6 +60,10 @@ class _CreateScreenState extends State<CreateScreen> {
   late final Set<String> _platforms;
   Uint8List? _imageBytes;
   String? _imageName;
+  // Cache mediaId + publicUrl setelah upload sukses, biar generate caption AI
+  // nggak perlu re-upload gambar yang sama.
+  UploadedMedia? _cachedUpload;
+  bool _generatingCaption = false;
 
   @override
   void initState() {
@@ -131,31 +143,246 @@ class _CreateScreenState extends State<CreateScreen> {
     );
     if (!mounted || action == null) return;
 
-    if (action == _PublishAction.postNow) {
-      final post = _createPost(DateTime.now(), PostStatus.published);
-      if (post != null) widget.onPostPublished(post);
+    if (_platforms.isEmpty) {
+      showDemoMessage(context, 'Pilih setidaknya satu platform.');
       return;
     }
 
-    if (_createPost(_scheduledAt, PostStatus.scheduled) == null) return;
-    widget.onPostScheduled(_scheduledAt);
+    final publishNow = action == _PublishAction.postNow;
+    await _publishToBackend(publishNow: publishNow);
   }
 
-  SocialPost? _createPost(DateTime dateTime, PostStatus status) {
-    if (_platforms.isEmpty) {
-      showDemoMessage(context, 'Pilih setidaknya satu platform.');
-      return null;
+  // Backend-powered publish: upload media → create schedules → (optional)
+  // publish-now. Satu schedule per platform selected.
+  Future<void> _publishToBackend({required bool publishNow}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final brandId = prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+    if (!mounted) return;
+    if (brandId == null || brandId.isEmpty) {
+      showTopToast(
+        context,
+        title: 'Brand belum di-setup',
+        message: 'Lengkapi brand setup dulu.',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.red,
+      );
+      return;
     }
-    return widget.controller.addPost(
-      caption: _captionController.text.trim(),
-      platform: _platforms.first,
-      platforms: _platforms.toList(),
-      scheduledAt: dateTime,
-      format: _format,
-      imageBytes: _imageBytes,
-      imageName: _imageName,
-      status: status,
+
+    final accountRepo = SocialAccountRepository();
+    final scheduleRepo = ScheduleRepository();
+    final mediaRepo = MediaRepository();
+
+    showTopToast(
+      context,
+      message: publishNow ? 'Memposting...' : 'Menjadwalkan...',
     );
+
+    try {
+      final accounts = await accountRepo.listForBrand(brandId);
+
+      // Map platform UI label → backend platform string
+      final targets = <SocialAccount>[];
+      for (final uiLabel in _platforms) {
+        final backendKey = switch (uiLabel) {
+          'Instagram' => 'instagram',
+          'Facebook' => 'facebook',
+          'Threads' => 'threads',
+          _ => uiLabel.toLowerCase(),
+        };
+        final match = accounts.where((a) => a.platform == backendKey).toList();
+        if (match.isEmpty) {
+          throw ApiException(
+            message:
+                'Akun $uiLabel belum terhubung. Hubungkan dulu di Profile → Koneksi.',
+          );
+        }
+        targets.add(match.first);
+      }
+
+      // Upload foto (sekali, dipakai ulang buat semua platform) ke COS.
+      // Kalau sebelumnya sudah di-upload untuk AI caption, reuse cache.
+      List<String>? mediaIds;
+      if (_cachedUpload != null) {
+        mediaIds = [_cachedUpload!.id];
+      } else if (_imageBytes != null && _imageName != null) {
+        final uploaded = await mediaRepo.uploadImageWithMeta(
+          brandId: brandId,
+          bytes: _imageBytes!,
+          filename: _imageName!,
+          mimeType: _guessImageMime(_imageName!),
+        );
+        if (mounted) _cachedUpload = uploaded;
+        mediaIds = [uploaded.id];
+      }
+
+      // Buat 1 schedule per platform
+      final whenToSchedule = publishNow
+          ? DateTime.now().add(const Duration(seconds: 10))
+          : _scheduledAt;
+
+      final caption = _captionController.text.trim();
+      final title = caption.isEmpty
+          ? 'Postingan dari Flutter'
+          : caption.split('\n').first.substring(
+              0,
+              caption.split('\n').first.length.clamp(0, 120),
+            );
+
+      for (final acc in targets) {
+        final created = await scheduleRepo.create(
+          brandId: brandId,
+          socialAccountId: acc.id,
+          title: title,
+          caption: caption,
+          scheduledAt: whenToSchedule,
+          postType: _formatToPostType(_format),
+          mediaAssetIds: mediaIds,
+        );
+        if (publishNow) {
+          await scheduleRepo.publishNow(created.id);
+        }
+      }
+
+      if (!mounted) return;
+      // Sync UI dari backend
+      await widget.controller.syncFromBackend();
+      if (!mounted) return;
+      showTopToast(
+        context,
+        title: publishNow ? 'Terkirim' : 'Dijadwalkan',
+        message: publishNow
+            ? 'Post berhasil publish ke ${targets.length} platform.'
+            : 'Post dijadwalkan di ${_scheduledAt.toLocal()}.',
+      );
+      if (publishNow) {
+        widget.onPostPublished(SocialPost(
+          id: 'tmp-${DateTime.now().millisecondsSinceEpoch}',
+          caption: caption,
+          platform: _platforms.first,
+          platforms: _platforms.toList(),
+          scheduledAt: DateTime.now(),
+          status: PostStatus.published,
+          format: _format,
+          imageBytes: _imageBytes,
+        ));
+      } else {
+        widget.onPostScheduled(_scheduledAt);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showTopToast(
+        context,
+        title: publishNow ? 'Gagal publish' : 'Gagal jadwal',
+        message: e.message,
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.red,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showTopToast(
+        context,
+        title: publishNow ? 'Gagal publish' : 'Gagal jadwal',
+        message: '$e',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.red,
+      );
+    } finally {
+      accountRepo.close();
+      scheduleRepo.close();
+      mediaRepo.close();
+    }
+  }
+
+  String _guessImageMime(String name) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    return 'image/jpeg';
+  }
+
+  String _formatToPostType(String format) {
+    return switch (format) {
+      'Cerita' || 'Story' => 'story',
+      'Video pendek' || 'Reel' => 'reel',
+      _ => 'post',
+    };
+  }
+
+  // Buka bottom sheet berisi grid Pustaka (media_assets) user, biar bisa
+  // pilih foto yang sudah ada tanpa upload ulang. Pilihan di-set jadi
+  // _imageBytes + _cachedUpload supaya publish nggak re-upload (hemat waktu
+  // + bandwidth) dan Gemini caption langsung pakai URL yang sudah ada.
+  Future<void> _pickFromLibrary() async {
+    final prefs = await SharedPreferences.getInstance();
+    final brandId =
+        prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+    if (!mounted) return;
+    if (brandId == null || brandId.isEmpty) {
+      showTopToast(
+        context,
+        title: 'Brand belum di-setup',
+        message: 'Selesaikan onboarding brand untuk pakai Pustaka.',
+        icon: Icons.warning_amber_rounded,
+      );
+      return;
+    }
+
+    final picked = await showModalBottomSheet<LibraryItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => _LibraryPickerSheet(brandId: brandId),
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() => _generatingCaption = true); // reuse flag jadi loading indicator
+    final mediaRepo = MediaRepository();
+    try {
+      final bytes = await mediaRepo.fetchImageBytes(picked.url);
+      if (!mounted) return;
+      setState(() {
+        _imageBytes = bytes;
+        _imageName = picked.filename;
+        // Cache id + URL — publish/generate caption nggak perlu re-upload.
+        _cachedUpload = UploadedMedia(id: picked.id, publicUrl: picked.url);
+      });
+      showTopToast(
+        context,
+        title: 'Dipilih dari Pustaka',
+        message: picked.filename,
+        icon: Icons.photo_library_outlined,
+        iconColor: AppColors.teal,
+      );
+    } on ApiException catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          title: 'Gagal muat gambar',
+          message: e.message,
+          icon: Icons.error_outline_rounded,
+          iconColor: AppColors.red,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          title: 'Gagal muat gambar',
+          message: e.toString(),
+          icon: Icons.error_outline_rounded,
+          iconColor: AppColors.red,
+        );
+      }
+    } finally {
+      mediaRepo.close();
+      if (mounted) setState(() => _generatingCaption = false);
+    }
   }
 
   Future<void> _pickImage() async {
@@ -174,6 +401,7 @@ class _CreateScreenState extends State<CreateScreen> {
       setState(() {
         _imageBytes = bytes;
         _imageName = file.name;
+        _cachedUpload = null; // gambar baru → batalkan cache lama
       });
     } on PlatformException catch (error) {
       if (mounted) {
@@ -186,18 +414,98 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Future<void> _generateCaption() async {
-    final prompt = await showDialog<String>(
-      context: context,
-      builder: (context) => const _CaptionPromptDialog(),
-    );
-    if (!mounted || prompt == null) return;
-    final topic = prompt.trim();
-    final capitalizedTopic = '${topic[0].toUpperCase()}${topic.substring(1)}';
-    _captionController.text =
-        '$capitalizedTopic ✨\n\n'
-        '${VibrLocalizations.text(context, 'Sedikit inspirasi untuk harimu.')}\n'
-        '${VibrLocalizations.text(context, '#IdeSegar')}';
-    showDemoMessage(context, 'Caption dibuat dari prompt kamu.');
+    if (_generatingCaption) return;
+    if (_imageBytes == null) {
+      showTopToast(
+        context,
+        title: 'Upload foto dulu',
+        message: 'Caption otomatis menggunakan AI vision — perlu gambar.',
+        icon: Icons.image_outlined,
+      );
+      return;
+    }
+
+    setState(() => _generatingCaption = true);
+    final aiRepo = AiRepository();
+    final mediaRepo = MediaRepository();
+    try {
+      // Upload gambar ke storage (COS) kalau belum, biar Gemini bisa fetch.
+      UploadedMedia uploaded;
+      if (_cachedUpload != null) {
+        uploaded = _cachedUpload!;
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        final brandId =
+            prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+        if (brandId == null || brandId.isEmpty) {
+          if (mounted) {
+            showTopToast(
+              context,
+              title: 'Brand belum di-setup',
+              message: 'Selesaikan setup brand untuk pakai AI caption.',
+              icon: Icons.warning_amber_rounded,
+            );
+          }
+          return;
+        }
+        uploaded = await mediaRepo.uploadImageWithMeta(
+          brandId: brandId,
+          bytes: _imageBytes!,
+          filename: _imageName ?? 'image.jpg',
+          mimeType: _guessImageMime(_imageName ?? 'image.jpg'),
+        );
+        if (mounted) _cachedUpload = uploaded;
+      }
+
+      final platform = _platforms.contains('Instagram')
+          ? 'instagram'
+          : _platforms.contains('Facebook')
+              ? 'facebook'
+              : _platforms.contains('Threads')
+                  ? 'threads'
+                  : 'instagram';
+
+      final result = await aiRepo.captionFromImage(
+        imageUrl: uploaded.publicUrl,
+        platform: platform,
+        tone: 'Casual',
+        language: 'id',
+        hashtagCount: 5,
+      );
+      if (!mounted) return;
+      _captionController.text = result.formatted();
+      showTopToast(
+        context,
+        title: 'Caption dibuat',
+        message: 'AI vision membaca gambarmu dan menulis caption.',
+        icon: Icons.auto_awesome_rounded,
+        iconColor: AppColors.teal,
+      );
+    } on ApiException catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          title: 'Gagal buat caption',
+          message: e.message,
+          icon: Icons.error_outline_rounded,
+          iconColor: AppColors.red,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          title: 'Gagal buat caption',
+          message: e.toString(),
+          icon: Icons.error_outline_rounded,
+          iconColor: AppColors.red,
+        );
+      }
+    } finally {
+      aiRepo.close();
+      mediaRepo.close();
+      if (mounted) setState(() => _generatingCaption = false);
+    }
   }
 
   @override
@@ -229,10 +537,26 @@ class _CreateScreenState extends State<CreateScreen> {
                     SizedBox(
                       height: 46,
                       child: OutlinedButton.icon(
-                        onPressed: _generateCaption,
-                        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                        onPressed: _generatingCaption ? null : _generateCaption,
+                        icon: _generatingCaption
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 18,
+                              ),
                         label: Text(
-                          VibrLocalizations.text(context, 'Buat caption'),
+                          _generatingCaption
+                              ? VibrLocalizations.text(
+                                  context,
+                                  'Membaca gambar...',
+                                )
+                              : VibrLocalizations.text(context, 'Buat caption'),
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Theme.of(context)
@@ -410,10 +734,7 @@ class _CreateScreenState extends State<CreateScreen> {
                 children: [
                   _SmallActionButton(
                     label: VibrLocalizations.text(context, 'Koleksi'),
-                    onPressed: () => showDemoMessage(
-                      context,
-                      'Koleksi media kamu siap digunakan.',
-                    ),
+                    onPressed: _pickFromLibrary,
                   ),
                   _SmallActionButton(
                     label: VibrLocalizations.text(context, 'Unggah'),
@@ -518,12 +839,15 @@ class _CreateScreenState extends State<CreateScreen> {
         Wrap(
           spacing: 8,
           children: [
-            for (final platform in ['Instagram', 'Facebook'])
+            for (final platform in const ['Instagram', 'Facebook', 'Threads'])
               _ChoicePill(
                 label: platform,
-                icon: platform == 'Instagram'
-                    ? Icons.camera_alt_outlined
-                    : Icons.facebook_rounded,
+                icon: switch (platform) {
+                  'Instagram' => Icons.camera_alt_outlined,
+                  'Facebook' => Icons.facebook_rounded,
+                  'Threads' => Icons.alternate_email,
+                  _ => Icons.public,
+                },
                 selected: _platforms.contains(platform),
                 onTap: () => _togglePlatform(platform),
               ),

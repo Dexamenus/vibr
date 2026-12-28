@@ -52,6 +52,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
     _displayedMonth = DateTime(_selectedDay.year, _selectedDay.month);
     widget.controller.addListener(_onControllerChanged);
+    // Sync dari backend supaya calendar nampilin schedule real (bukan demo
+    // seed). Async fire-and-forget; controller.notifyListeners yang trigger
+    // rebuild via _onControllerChanged.
+    widget.controller.syncFromBackend();
   }
 
   @override

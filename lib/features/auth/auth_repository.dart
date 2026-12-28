@@ -27,15 +27,20 @@ class SecureAccessTokenStore implements AccessTokenStore {
   Future<void> clear() => _storage.delete(key: _tokenKey);
 }
 
-class GoogleAuthResult {
-  const GoogleAuthResult({
-    required this.accessToken,
-    required this.user,
-    required this.isNewUser,
-  });
+class AuthResult {
+  const AuthResult({required this.accessToken, required this.user});
 
   final String accessToken;
   final Map<String, dynamic> user;
+}
+
+class GoogleAuthResult extends AuthResult {
+  const GoogleAuthResult({
+    required super.accessToken,
+    required super.user,
+    required this.isNewUser,
+  });
+
   final bool isNewUser;
 }
 
@@ -52,6 +57,36 @@ class AuthRepository {
 
   final ApiClient _apiClient;
   final AccessTokenStore _tokenStore;
+
+  Future<AuthResult> signIn(String email, String password) async {
+    final response = await _apiClient.post(
+      'auth/login',
+      body: {'email': email.trim(), 'password': password},
+      authenticated: false,
+    );
+    final result = _parseAuthResponse(response, 'login');
+    await _tokenStore.write(result.accessToken);
+    return result;
+  }
+
+  Future<AuthResult> register(
+    String name,
+    String email,
+    String password,
+  ) async {
+    final response = await _apiClient.post(
+      'auth/register',
+      body: {
+        'name': name.trim(),
+        'email': email.trim(),
+        'password': password,
+      },
+      authenticated: false,
+    );
+    final result = _parseAuthResponse(response, 'register');
+    await _tokenStore.write(result.accessToken);
+    return result;
+  }
 
   Future<GoogleAuthResult> signInWithGoogle(String idToken) async {
     if (idToken.trim().isEmpty) {
@@ -94,4 +129,22 @@ class AuthRepository {
   Future<void> signOut() => _tokenStore.clear();
 
   void close() => _apiClient.close();
+
+  AuthResult _parseAuthResponse(Object? response, String action) {
+    if (response is! Map<String, dynamic>) {
+      throw ApiException(
+        message: 'Server mengirim data $action yang tidak valid.',
+      );
+    }
+    final accessToken = response['accessToken'];
+    final user = response['user'];
+    if (accessToken is! String ||
+        accessToken.isEmpty ||
+        user is! Map<String, dynamic>) {
+      throw ApiException(
+        message: 'Server mengirim data $action yang tidak lengkap.',
+      );
+    }
+    return AuthResult(accessToken: accessToken, user: user);
+  }
 }

@@ -1,41 +1,23 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'backend_social_connection.dart';
+import 'social_account_repository.dart';
 
+// Nama class dipertahankan (backward compat) — behavior sekarang hit backend
+// real via BackendSocialConnection.
 class InstagramDemoConnection {
-  static const connectedPreferenceKey = 'vibr.instagram_demo_connected';
-  static const accountPreferenceKey = 'vibr.instagram_demo_account';
-  static const demoAccount = '@zahira.studio';
+  InstagramDemoConnection()
+      : _backend = BackendSocialConnection(platform: SocialPlatform.instagram);
 
-  bool connected = false;
-  String account = demoAccount;
+  final BackendSocialConnection _backend;
 
-  Future<bool> load() async {
-    final preferences = await SharedPreferences.getInstance();
-    connected = preferences.getBool(connectedPreferenceKey) ?? false;
-    account = preferences.getString(accountPreferenceKey) ?? demoAccount;
-    return connected;
-  }
+  bool get connected => _backend.connected;
+  String get account => _backend.account.isEmpty ? _fallbackLabel : _backend.account;
+  String? get lastError => _backend.lastError;
 
-  Future<bool> authorize() async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    final preferences = await SharedPreferences.getInstance();
-    final savedAccount = await preferences.setString(
-      accountPreferenceKey,
-      demoAccount,
-    );
-    final savedConnection = await preferences.setBool(
-      connectedPreferenceKey,
-      true,
-    );
-    if (!savedAccount || !savedConnection) return false;
-    account = demoAccount;
-    connected = true;
-    return true;
-  }
+  static const _fallbackLabel = 'Instagram Business';
 
-  Future<bool> disconnect() async {
-    final preferences = await SharedPreferences.getInstance();
-    final saved = await preferences.setBool(connectedPreferenceKey, false);
-    if (saved) connected = false;
-    return saved;
-  }
+  Future<bool> load() => _backend.load();
+  Future<bool> authorize() => _backend.authorize();
+  Future<bool> disconnect() => _backend.disconnect();
+
+  void close() => _backend.close();
 }
