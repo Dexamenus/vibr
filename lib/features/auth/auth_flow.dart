@@ -1,11 +1,14 @@
-import 'dart:typed_data';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../brands/brand_repository.dart';
 import 'auth_repository.dart';
 import 'brand_setup_screen.dart';
 import 'google_sign_in_service.dart';
@@ -27,6 +30,7 @@ class AuthFlow extends StatefulWidget {
   static const brandNamePreferenceKey = 'vibr.brand_name';
   static const brandIndustryPreferenceKey = 'vibr.brand_industry';
   static const backendSessionPreferenceKey = 'vibr.backend_session_active';
+  static const currentBrandIdPreferenceKey = 'vibr.current_brand_id';
 
   final AppController controller;
   final Widget Function(Future<void> Function() onSignOut) appBuilder;
@@ -39,6 +43,10 @@ class AuthFlow extends StatefulWidget {
 class _AuthFlowState extends State<AuthFlow> {
   final AuthRepository _authRepository = AuthRepository();
   final GoogleSignInService _googleSignInService = GoogleSignInService();
+  late final BrandRepository _brandRepository = BrandRepository(
+    tokenReader: _authRepository.readAccessToken,
+  );
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _googleAuthSub;
   late Future<void> _loadPreferences;
   bool _isReady = false;
   bool _showOnboarding = false;
@@ -52,11 +60,43 @@ class _AuthFlowState extends State<AuthFlow> {
   void initState() {
     super.initState();
     _loadPreferences = _initialize();
+    // Di web, Google button resmi (iframe) nge-trigger OAuth lalu emit event
+    // ke stream. Kita subscribe sekali di root supaya tombol di mana saja
+    // (login/register screen) otomatis tertangkap.
+    if (kIsWeb) {
+      _setupGoogleAuthListener();
+    }
+  }
+
+  Future<void> _setupGoogleAuthListener() async {
+    try {
+      await _googleSignInService.ensureInitialized();
+    } catch (_) {
+      // Init error akan muncul lagi saat user coba sign-in; cukup log di sini.
+      return;
+    }
+    _googleAuthSub = _googleSignInService.authenticationEvents.listen(
+      (event) async {
+        final idToken = GoogleSignInService.idTokenFromEvent(event);
+        if (idToken == null || idToken.isEmpty) return;
+        try {
+          await _applyGoogleIdToken(idToken);
+        } catch (error) {
+          if (!mounted) return;
+          setState(
+            () => _storageError = 'Login Google gagal: $error',
+          );
+        }
+      },
+      onError: (_) {},
+    );
   }
 
   @override
   void dispose() {
+    _googleAuthSub?.cancel();
     _authRepository.close();
+    _brandRepository.close();
     super.dispose();
   }
 
@@ -112,13 +152,35 @@ class _AuthFlowState extends State<AuthFlow> {
   }
 
   Future<void> _signIn(String email, String password) async {
-    await _completeSignIn();
+    await _authRepository.signIn(email, password);
+    final preferences = await SharedPreferences.getInstance();
+    final savedSession = await preferences.setBool(
+      AuthFlow.backendSessionPreferenceKey,
+      true,
+    );
+    if (!savedSession) {
+      await _authRepository.signOut();
+      throw StateError('Sesi masuk tidak dapat disimpan di perangkat ini.');
+    }
+
+    _hasBackendSession = true;
+    final completed = await _completeSignIn();
+    if (!completed) {
+      await _authRepository.signOut();
+      await preferences.setBool(AuthFlow.backendSessionPreferenceKey, false);
+      _hasBackendSession = false;
+    }
   }
 
   Future<void> _signInWithGoogle() async {
     final idToken = await _googleSignInService.requestIdToken();
     if (idToken == null) return;
+    await _applyGoogleIdToken(idToken);
+  }
 
+  // Dipanggil dari dua path: (a) tombol custom mobile → requestIdToken() →
+  // sini; (b) di web, tombol resmi Google emit event → stream listener → sini.
+  Future<void> _applyGoogleIdToken(String idToken) async {
     await _authRepository.signInWithGoogle(idToken);
     final preferences = await SharedPreferences.getInstance();
     final savedSession = await preferences.setBool(
@@ -141,8 +203,6 @@ class _AuthFlowState extends State<AuthFlow> {
 
   Future<bool> _completeSignIn() async {
     final preferences = await SharedPreferences.getInstance();
-    final setupComplete =
-        preferences.getBool(AuthFlow.setupCompletePreferenceKey) ?? false;
     final saved = await preferences.setBool(
       AuthFlow.signedInPreferenceKey,
       true,
@@ -152,6 +212,55 @@ class _AuthFlowState extends State<AuthFlow> {
       setState(() => _storageError = 'Sesi masuk tidak dapat disimpan.');
       return false;
     }
+
+    // Cek backend: kalau user sudah punya brand, skip Brand Setup +
+    // cache brand_id lokal. Lokal prefs setupComplete nggak lagi jadi sumber
+    // truth — backend yg authoritative.
+    bool setupComplete =
+        preferences.getBool(AuthFlow.setupCompletePreferenceKey) ?? false;
+    try {
+      final brands = await _brandRepository.listBrands();
+      if (brands.isNotEmpty) {
+        final brand = brands.first;
+        await preferences.setString(
+          AuthFlow.currentBrandIdPreferenceKey,
+          brand.id,
+        );
+        await preferences.setString(
+          AuthFlow.brandNamePreferenceKey,
+          brand.name,
+        );
+        final industry = brand.industry?.trim();
+        if (industry != null && industry.isNotEmpty) {
+          await preferences.setString(
+            AuthFlow.brandIndustryPreferenceKey,
+            industry,
+          );
+        }
+        await preferences.setBool(
+          AuthFlow.setupCompletePreferenceKey,
+          true,
+        );
+        widget.controller.updateBrandProfile(
+          name: brand.name,
+          industry: (industry != null && industry.isNotEmpty)
+              ? industry
+              : 'Belum dipilih',
+        );
+        setupComplete = true;
+      } else {
+        // Backend kosong — user harus bikin brand baru.
+        await preferences.remove(AuthFlow.currentBrandIdPreferenceKey);
+        await preferences.setBool(
+          AuthFlow.setupCompletePreferenceKey,
+          false,
+        );
+        setupComplete = false;
+      }
+    } catch (_) {
+      // Backend unreachable — fallback ke pref lokal.
+    }
+
     if (!mounted) return false;
     setState(() {
       _showApp = setupComplete;
@@ -165,7 +274,8 @@ class _AuthFlowState extends State<AuthFlow> {
   Future<void> _signOut() async {
     if (_hasBackendSession) {
       await _authRepository.signOut();
-      final cleared = await (await SharedPreferences.getInstance()).setBool(
+      final preferences = await SharedPreferences.getInstance();
+      final cleared = await preferences.setBool(
         AuthFlow.backendSessionPreferenceKey,
         false,
       );
@@ -174,6 +284,11 @@ class _AuthFlowState extends State<AuthFlow> {
         setState(() => _storageError = 'Sesi masuk tidak dapat dihapus.');
         return;
       }
+      // Full reset: user next login harus ulang brand setup + connect social.
+      await preferences.remove(AuthFlow.currentBrandIdPreferenceKey);
+      await preferences.setBool(AuthFlow.setupCompletePreferenceKey, false);
+      await preferences.remove(AuthFlow.brandNamePreferenceKey);
+      await preferences.remove(AuthFlow.brandIndustryPreferenceKey);
       _hasBackendSession = false;
     }
 
@@ -197,6 +312,12 @@ class _AuthFlowState extends State<AuthFlow> {
   }
 
   Future<void> _register(String name, String email, String password) async {
+    await _authRepository.register(name, email, password);
+    // Backend sudah balikin accessToken, tapi flow-nya: user tetap ke halaman
+    // Masuk supaya mereka ingat credential-nya. Token di-clear biar kalau user
+    // coba login lewat form, API dipanggil lagi untuk verifikasi.
+    await _authRepository.signOut();
+
     if (!mounted) return;
     setState(() {
       _showRegister = false;
@@ -206,34 +327,37 @@ class _AuthFlowState extends State<AuthFlow> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('account-created-dialog'),
-        backgroundColor: AppColors.surface,
-        icon: Icon(Icons.check_circle_outline, color: AppColors.accent),
-        title: Text(
-          VibrLocalizations.text(dialogContext, 'Akun berhasil dibuat'),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          VibrLocalizations.text(
-            dialogContext,
-            'Silakan masuk dengan akun barumu untuk melanjutkan.',
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          key: const ValueKey('account-created-dialog'),
+          backgroundColor: theme.colorScheme.surface,
+          icon: Icon(Icons.check_circle_outline, color: AppColors.accent),
+          title: Text(
+            VibrLocalizations.text(dialogContext, 'Akun berhasil dibuat'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
           ),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton(
-            key: const ValueKey('account-created-confirm'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              VibrLocalizations.text(dialogContext, 'Ke halaman Masuk'),
+          content: Text(
+            VibrLocalizations.text(
+              dialogContext,
+              'Silakan masuk dengan akun barumu untuk melanjutkan.',
             ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
           ),
-        ],
-      ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              key: const ValueKey('account-created-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                VibrLocalizations.text(dialogContext, 'Ke halaman Masuk'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -255,6 +379,26 @@ class _AuthFlowState extends State<AuthFlow> {
       if (!savedName || !savedIndustry) {
         if (!mounted) return;
         setState(() => _storageError = 'Profil merek tidak dapat disimpan.');
+        return;
+      }
+
+      // Bikin brand di backend. Error di sini akan menghentikan setup supaya
+      // user tidak lanjut ke home tanpa brand id yang valid.
+      try {
+        final brand = await _brandRepository.createBrand(
+          name: name,
+          industry: industry == 'Pilih industri' ? null : industry,
+        );
+        await preferences.setString(
+          AuthFlow.currentBrandIdPreferenceKey,
+          brand.id,
+        );
+      } catch (error) {
+        if (!mounted) return;
+        setState(
+          () => _storageError =
+              'Brand tidak dapat dibuat di server: ${error is Exception ? error.toString() : error}',
+        );
         return;
       }
     }

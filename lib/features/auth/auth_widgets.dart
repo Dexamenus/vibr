@@ -351,6 +351,47 @@ void showGoogleSignInError(BuildContext context, Object error) {
   );
 }
 
+void showAuthError(BuildContext context, Object error, {String? title}) {
+  final message = switch (error) {
+    ApiException() => error.message,
+    StateError() => error.message.toString(),
+    _ => 'Terjadi kesalahan. Periksa koneksi dan coba lagi.',
+  };
+  showTopToast(
+    context,
+    title: title ?? 'Terjadi kesalahan',
+    message: message,
+    icon: Icons.error_outline_rounded,
+    iconColor: AppColors.red,
+  );
+}
+
+// Alias ringan buat AuthGoogleButton. Dulu dipake wrap iframe Google di web
+// (overlay trick) tapi bikin assertion negative-height di IntrinsicHeight
+// parent — revert ke tombol plain. Web Google login butuh approach lain
+// (backend-mediated OAuth popup) yang nggak nyentuh UI.
+class AuthGoogleSmartButton extends StatelessWidget {
+  const AuthGoogleSmartButton({
+    super.key,
+    required this.onPressed,
+    required this.isLoading,
+    this.buttonKey,
+  });
+
+  final Future<void> Function() onPressed;
+  final bool isLoading;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthGoogleButton(
+      key: buttonKey,
+      onPressed: onPressed,
+      isLoading: isLoading,
+    );
+  }
+}
+
 class AuthDemoNotice extends StatelessWidget {
   const AuthDemoNotice({super.key});
 
@@ -360,7 +401,7 @@ class AuthDemoNotice extends StatelessWidget {
     return Text(
       VibrLocalizations.text(
         context,
-        'Login Google terhubung ke server; login email masih dalam mode demo.',
+        'Semua login terhubung ke server VIBR.',
       ),
       textAlign: TextAlign.center,
       style: style?.copyWith(fontSize: 10),

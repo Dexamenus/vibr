@@ -63,6 +63,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+    } on ApiException catch (error) {
+      if (mounted) showAuthError(context, error, title: 'Gagal daftar');
+    } on StateError catch (error) {
+      if (mounted) showAuthError(context, error, title: 'Gagal daftar');
+    } catch (error) {
+      if (mounted) showAuthError(context, error, title: 'Gagal daftar');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -236,10 +242,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 20),
             const AuthDivider(),
             const SizedBox(height: 14),
-            AuthGoogleButton(
-              key: const ValueKey('register-google'),
+            AuthGoogleSmartButton(
               onPressed: _submitGoogle,
               isLoading: _isLoading,
+              buttonKey: const ValueKey('register-google'),
             ),
             const SizedBox(height: 14),
             const AuthDemoNotice(),

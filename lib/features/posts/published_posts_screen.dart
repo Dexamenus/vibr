@@ -29,6 +29,7 @@ class _PublishedPostsScreenState extends State<PublishedPostsScreen> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    widget.controller.syncFromBackend();
   }
 
   @override

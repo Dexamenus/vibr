@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/app_models.dart';
+import '../../core/models/dashboard_home.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
 import '../../shared/widgets/metric_card.dart';
 import '../../shared/widgets/section_heading.dart';
+import '../auth/auth_flow.dart';
+import '../auth/auth_repository.dart';
+import '../dashboard/dashboard_repository.dart';
 import '../profile/profile_photo.dart';
 import '../schedule/schedule_post_tile.dart';
 import '../../shared/widgets/top_toast.dart';
@@ -47,16 +52,62 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // const: nilainya tetap dan sudah pasti sejak kompilasi (nama dummy).
-  static const _userName = 'Mirulesss';
+  // Fallback kalau dashboard backend belum loaded.
+  static const _fallbackUserName = 'Teman VIBR';
 
-  // final: diisi sekali saat halaman dibuat. Menyimpan status koneksi Canva.
   final _canva = CanvaConnection();
+  final _tokenStore = SecureAccessTokenStore();
+  late final DashboardRepository _dashboardRepo = DashboardRepository(
+    tokenReader: _tokenStore.read,
+  );
 
-  // dispose(): dipanggil saat halaman ditutup, objek _canva dibuang supaya tidak boros memori.
+  DashboardHome? _dashboardData;
+  bool _loadingDashboard = true;
+  Object? _dashboardError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
+  }
+
+  Future<void> _loadDashboard() async {
+    if (mounted) {
+      setState(() {
+        _loadingDashboard = true;
+        _dashboardError = null;
+      });
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final brandId = prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+      if (brandId == null || brandId.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _dashboardData = null;
+          _loadingDashboard = false;
+        });
+        return;
+      }
+      final data = await _dashboardRepo.home(brandId);
+      if (!mounted) return;
+      setState(() {
+        _dashboardData = data;
+        _loadingDashboard = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _dashboardError = error;
+        _loadingDashboard = false;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _canva.dispose();
+    _dashboardRepo.close();
     super.dispose();
   }
 
@@ -111,20 +162,28 @@ class _HomeScreenState extends State<HomeScreen> {
                   now.subtract(const Duration(days: 7)),
                   now,
                 );
+            // Angka dari backend kalau ada; fallback ke demo controller.
+            final scheduledValue =
+                _dashboardData?.scheduledCount.toString() ??
+                scheduledPosts.length.toString();
+            final publishedValue =
+                _dashboardData?.publishedThisWeek.toString() ??
+                publishedInLastSevenDays.length.toString();
+            final needReplyValue = _dashboardData?.needReplyCount.toString() ?? '—';
             final metricCards = [
               MetricCard(
                 key: const ValueKey('home-scheduled-post-count'),
-                value: scheduledPosts.length.toString(),
+                value: scheduledValue,
                 label: VibrLocalizations.text(context, 'Postingan terjadwal'),
                 icon: Icons.calendar_today_outlined,
                 onTap: widget.onOpenScheduleList,
               ),
               MetricCard(
-                value: '+8.3%',
-                label: VibrLocalizations.text(context, 'Tingkat engagement'),
-                icon: Icons.calendar_today_outlined,
+                value: needReplyValue,
+                label: VibrLocalizations.text(context, 'Perlu dibalas'),
+                icon: Icons.mark_email_unread_outlined,
                 tint: AppColors.teal,
-                onTap: widget.onOpenInsightsOverview,
+                onTap: widget.onOpenInsightsComments,
               ),
               MetricCard(
                 value: '24',
@@ -134,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               MetricCard(
                 key: const ValueKey('home-published-post-count'),
-                value: publishedInLastSevenDays.length.toString(),
+                value: publishedValue,
                 label: VibrLocalizations.text(
                   context,
                   'Diposting 7 hari terakhir',
@@ -154,23 +213,45 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
 
-            return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                20,
-                horizontalPadding,
-                24,
-              ),
-              // Column: menyusun widget dari atas ke bawah.
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Sapaan + tanggal + avatar (widget buatan sendiri, ada di bawah file ini).
-                  _Header(
-                    name: _userName,
-                    now: now,
-                    onAvatarTap: widget.onOpenProfile,
-                  ),
+            final headerName =
+                _dashboardData?.brandName ?? _fallbackUserName;
+            final headerGreetingOverride = _dashboardData?.greeting;
+
+            return RefreshIndicator(
+              color: AppColors.accent,
+              onRefresh: _loadDashboard,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  20,
+                  horizontalPadding,
+                  24,
+                ),
+                // Column: menyusun widget dari atas ke bawah.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Sapaan + tanggal + avatar (widget buatan sendiri, ada di bawah file ini).
+                    _Header(
+                      name: headerName,
+                      now: now,
+                      greetingOverride: headerGreetingOverride,
+                      onAvatarTap: widget.onOpenProfile,
+                    ),
+                    if (_loadingDashboard)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(minHeight: 2),
+                      ),
+                    if (_dashboardError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Gagal memuat dashboard: $_dashboardError',
+                          style: TextStyle(color: AppColors.red, fontSize: 12),
+                        ),
+                      ),
                   const SizedBox(height: 20),
                   Column(
                     children: [
@@ -247,6 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+              ),
             );
           },
         ),
@@ -269,11 +351,14 @@ class _Header extends StatelessWidget {
     required this.name,
     required this.now,
     required this.onAvatarTap,
+    this.greetingOverride,
   });
 
   final String name;
   final DateTime now;
   final VoidCallback onAvatarTap;
+  // Kalau diisi (mis. dari backend), pakai ini; kalau null, hitung dari jam.
+  final String? greetingOverride;
 
   // getter: dihitung dari jam sekarang, jadi sapaan berubah otomatis (pagi / siang / sore / malam).
   String get _greeting {
@@ -288,6 +373,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     // Ambil maksimal 3 huruf pertama nama untuk avatar (ternary: kondisi ? ya : tidak).
     final initials = name.length > 3 ? name.substring(0, 3) : name;
+    final greetingLine = greetingOverride != null && greetingOverride!.isNotEmpty
+        ? greetingOverride!
+        : '${VibrLocalizations.text(context, _greeting)}, $name';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -296,7 +384,9 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${VibrLocalizations.text(context, _greeting)},\n$name',
+                greetingOverride != null && greetingOverride!.isNotEmpty
+                    ? greetingLine
+                    : '${VibrLocalizations.text(context, _greeting)},\n$name',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 8),

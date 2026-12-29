@@ -17,6 +17,8 @@ class SocialPost {
     this.format = 'Gambar',
     this.imageBytes,
     this.imageName,
+    this.imageUrl,
+    this.isFromBackend = false,
   });
 
   final String id;
@@ -28,6 +30,8 @@ class SocialPost {
   final String format;
   final Uint8List? imageBytes;
   final String? imageName;
+  final String? imageUrl; // URL remote (dari MinIO) — fallback kalau imageBytes null
+  final bool isFromBackend; // true kalau dari syncFromBackend — sembunyikan mock metrics
 
   List<String> get targetPlatforms =>
       platforms.isEmpty ? [platform] : platforms;
@@ -41,6 +45,8 @@ class SocialPost {
     String? format,
     Uint8List? imageBytes,
     String? imageName,
+    String? imageUrl,
+    bool? isFromBackend,
   }) {
     final updatedPlatforms =
         platforms ?? (platform == null ? targetPlatforms : [platform]);
@@ -54,6 +60,8 @@ class SocialPost {
       format: format ?? this.format,
       imageBytes: imageBytes ?? this.imageBytes,
       imageName: imageName ?? this.imageName,
+      imageUrl: imageUrl ?? this.imageUrl,
+      isFromBackend: isFromBackend ?? this.isFromBackend,
     );
   }
 }

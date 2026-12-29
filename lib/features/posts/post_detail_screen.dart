@@ -86,19 +86,7 @@ class PostDetailScreen extends StatelessWidget {
               Center(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
-                  child: post.imageBytes == null
-                      ? Image.asset(
-                          'assets/img/Violet orbits artwork.png',
-                          width: 250,
-                          height: 250,
-                          fit: BoxFit.cover,
-                        )
-                      : Image.memory(
-                          post.imageBytes!,
-                          width: 250,
-                          height: 250,
-                          fit: BoxFit.cover,
-                        ),
+                  child: _buildImage(post),
                 ),
               ),
               const SizedBox(height: 14),
@@ -109,63 +97,108 @@ class PostDetailScreen extends StatelessWidget {
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      VibrLocalizations.text(context, 'Performa'),
-                      style: theme.textTheme.titleMedium,
+              // Sembunyikan "Performa" + komentar mock untuk post real dari
+              // backend (kita belum wire Insights endpoint).
+              if (!post.isFromBackend) ...[
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        VibrLocalizations.text(context, 'Performa'),
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
-                  ),
-                  Text(
-                    VibrLocalizations.text(context, 'Analitik demo'),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricTile(
-                      value: '312',
-                      label: VibrLocalizations.text(context, 'Suka'),
+                    Text(
+                      VibrLocalizations.text(context, 'Analitik demo'),
+                      style: theme.textTheme.bodySmall,
                     ),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: _MetricTile(
-                      value: '28',
-                      label: VibrLocalizations.text(context, 'Komentar'),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: _MetricTile(
-                      value: '42',
-                      label: VibrLocalizations.text(context, 'Dibagikan'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                VibrLocalizations.text(
-                  context,
-                  'Contoh analitik · Bukan data langsung dari platform',
+                  ],
                 ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 16),
-              PostCommentsSection(post: post, controller: controller),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MetricTile(
+                        value: '312',
+                        label: VibrLocalizations.text(context, 'Suka'),
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: _MetricTile(
+                        value: '28',
+                        label: VibrLocalizations.text(context, 'Komentar'),
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: _MetricTile(
+                        value: '42',
+                        label: VibrLocalizations.text(context, 'Dibagikan'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  VibrLocalizations.text(
+                    context,
+                    'Contoh analitik · Bukan data langsung dari platform',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                PostCommentsSection(post: post, controller: controller),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
+
+Widget _buildImage(SocialPost post) {
+  if (post.imageBytes != null) {
+    return Image.memory(
+      post.imageBytes!,
+      width: 250,
+      height: 250,
+      fit: BoxFit.cover,
+    );
+  }
+  if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
+    return Image.network(
+      post.imageUrl!,
+      width: 250,
+      height: 250,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => const SizedBox(
+        width: 250,
+        height: 250,
+        child: Center(child: Icon(Icons.broken_image_outlined, size: 48)),
+      ),
+    );
+  }
+  // Post tanpa foto (text-only) — tampilkan placeholder kosong, bukan asset mock.
+  if (post.isFromBackend) {
+    return Container(
+      width: 250,
+      height: 250,
+      color: const Color(0x11FFFFFF),
+      child: const Center(
+        child: Icon(Icons.text_fields_rounded, size: 48, color: Color(0x66FFFFFF)),
+      ),
+    );
+  }
+  return Image.asset(
+    'assets/img/Violet orbits artwork.png',
+    width: 250,
+    height: 250,
+    fit: BoxFit.cover,
+  );
 }
 
 class _MetricTile extends StatelessWidget {

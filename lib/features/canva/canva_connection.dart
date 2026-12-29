@@ -1,22 +1,56 @@
 import 'package:flutter/foundation.dart';
 
-/// Whether the workspace is linked to Canva. Authorization is simulated until
-/// the real Canva MCP integration is wired in.
+import '../auth/oauth_popup_launcher.dart';
+import 'canva_repository.dart';
+
+// Status koneksi Canva user. Call backend buat:
+//   - check(): GET /api/canva/oauth/status
+//   - authorize(): GET /api/canva/oauth/connect → popup → poll status
+//   - disconnect(): DELETE /api/canva/oauth/disconnect
 class CanvaConnection extends ChangeNotifier {
+  CanvaConnection({CanvaRepository? repository})
+      : _repo = repository ?? CanvaRepository();
+
+  final CanvaRepository _repo;
   bool _connected = false;
 
   bool get connected => _connected;
 
-  /// Re-checks the connection status.
   Future<bool> check() async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    _connected = await _repo.getConnectionStatus();
+    notifyListeners();
     return _connected;
   }
 
-  /// Runs the (simulated) Canva authorization.
   Future<void> authorize() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
-    _connected = true;
+    if (!kIsWeb) {
+      // TODO(mobile): pakai url_launcher atau flutter_appauth.
+      throw UnsupportedError(
+        'Koneksi Canva via web dulu. Mobile belum di-wire.',
+      );
+    }
+    final url = await _repo.getConnectUrl();
+    final ok = await launchOAuthPopupAndPoll(
+      url: url,
+      checkConnected: _repo.getConnectionStatus,
+      windowName: 'vibr_canva_oauth',
+    );
+    _connected = ok;
     notifyListeners();
+    if (!ok) {
+      throw Exception('Canva belum terhubung — otorisasi dibatalkan atau gagal.');
+    }
+  }
+
+  Future<void> disconnectCanva() async {
+    await _repo.disconnect();
+    _connected = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _repo.close();
+    super.dispose();
   }
 }
