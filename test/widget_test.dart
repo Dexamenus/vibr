@@ -536,7 +536,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Faizal Isman'), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-name')), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();

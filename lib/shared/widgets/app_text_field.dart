@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
     this.maxLines = 1,
     this.suffix,
     this.onSubmitted,
+    this.readOnly = false,
   });
 
   final String label;
@@ -25,6 +26,7 @@ class AppTextField extends StatelessWidget {
   final int maxLines;
   final Widget? suffix;
   final ValueChanged<String>? onSubmitted;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class AppTextField extends StatelessWidget {
         const SizedBox(height: 9),
         TextFormField(
           controller: controller,
+          readOnly: readOnly,
           validator: validator,
           keyboardType: keyboardType,
           textInputAction: textInputAction,

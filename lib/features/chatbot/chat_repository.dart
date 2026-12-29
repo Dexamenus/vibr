@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
 import '../auth/auth_repository.dart';
@@ -26,12 +30,14 @@ class ChatHistoryMessage {
     required this.id,
     required this.isUser,
     required this.content,
+    this.image,
     required this.createdAt,
   });
 
   final String id;
   final bool isUser;
   final String content;
+  final Uint8List? image;
   final DateTime createdAt;
 }
 
@@ -42,13 +48,23 @@ class ChatRepository {
 
   final ApiClient _apiClient;
 
-  Future<ChatReply> send(String message, {String? conversationId}) async {
+  Future<ChatReply> send(
+    String message, {
+    String? conversationId,
+    Uint8List? image,
+  }) async {
+    final fields = {
+      'message': message,
+      if (conversationId != null) 'conversationId': conversationId,
+    };
     final response = await _apiClient.post(
       'chat',
-      body: {
-        'message': message,
-        if (conversationId != null) 'conversationId': conversationId,
-      },
+      body: image == null
+          ? fields
+          : FormData.fromMap({
+              ...fields,
+              'image': MultipartFile.fromBytes(image, filename: 'image'),
+            }),
       // Batas di server 85 detik; beri sedikit kelonggaran.
       timeout: const Duration(seconds: 90),
     );
@@ -91,9 +107,19 @@ class ChatRepository {
           id: item['id'].toString(),
           isUser: item['role'] == 'user',
           content: item['content'].toString(),
+          image: _imageBytes(item['image']),
           createdAt: _date(item['createdAt']),
         ),
     ];
+  }
+
+  static Uint8List? _imageBytes(Object? dataUrl) {
+    if (dataUrl is! String) return null;
+    try {
+      return UriData.parse(dataUrl).contentAsBytes();
+    } on FormatException {
+      return null;
+    }
   }
 
   static DateTime _date(Object? value) =>

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibr/app.dart';
+import 'package:vibr/core/state/app_controller.dart';
 import 'package:vibr/core/theme/app_theme.dart';
 import 'package:vibr/features/auth/login_screen.dart';
 import 'package:vibr/features/canva/canva_connect_dialog.dart';
@@ -13,7 +14,14 @@ import 'package:vibr/features/create/creation_form_controller.dart';
 import 'package:vibr/features/create/creation_result_screen.dart';
 import 'package:vibr/features/profile/edit_profile/edit_profile_screen.dart';
 import 'package:vibr/features/profile/connection/connections_screen.dart';
+import 'package:vibr/features/profile/profile_repository.dart';
 import 'package:vibr/features/remove_background/remove_background_screen.dart';
+
+class _FakeProfileRepository extends ProfileRepository {
+  @override
+  Future<UserProfile> updateName(String name) async =>
+      UserProfile(name: name, email: 'b@vibr.id');
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -315,11 +323,17 @@ void main() {
 
   testWidgets('edit profile uses light theme colors', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const EditProfileScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: EditProfileScreen(
+          controller: AppController()
+            ..updateUser(const UserProfile(name: 'Budi', email: 'b@vibr.id')),
+        ),
+      ),
     );
 
-    final theme = Theme.of(tester.element(find.text('Faizal Isman').first));
-    final name = tester.widget<Text>(find.text('Faizal Isman').first);
+    final theme = Theme.of(tester.element(find.text('Budi').first));
+    final name = tester.widget<Text>(find.text('Budi').first);
     expect(theme.brightness, Brightness.light);
     expect(name.style?.color, isNot(Colors.white));
     expect(
@@ -340,7 +354,13 @@ void main() {
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const EditProfileScreen(),
+                  builder: (_) => EditProfileScreen(
+                    controller: AppController()
+                      ..updateUser(
+                        const UserProfile(name: 'Budi', email: 'b@vibr.id'),
+                      ),
+                    repository: _FakeProfileRepository(),
+                  ),
                 ),
               ),
               child: const Text('Open profile editor'),
@@ -374,7 +394,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Faizal Isman'), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-name')), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Appearance'),
       300,

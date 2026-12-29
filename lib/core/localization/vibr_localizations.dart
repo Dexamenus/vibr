@@ -70,15 +70,18 @@ abstract final class VibrLocalizations {
     'Edit': 'Edit',
     'Email kosong': 'Email is empty',
     'Nama Kosong': 'Name is empty',
-    'Kelola nama, email, dan foto profil Anda.':
-        'Manage your name, email, and profile photo.',
+    'Kelola nama dan foto profil Anda.': 'Manage your name and profile photo.',
+    'Memuat profil...': 'Loading profile...',
+    'Nama wajib diisi, maksimal 100 karakter.':
+        'Name is required, 100 characters at most.',
+    'Profil gagal disimpan.': 'Could not save your profile.',
     'Informasi pribadi': 'Personal information',
     'Nama': 'Name',
     'Masukkan nama Anda': 'Enter your name',
     'Alamat email': 'Email address',
     'Masukkan email Anda': 'Enter your email',
-    'Gunakan alamat email yang dapat Anda akses.':
-        'Use an email address you can access.',
+    'Email dipakai untuk masuk dan tidak dapat diubah.':
+        'Your email is used to sign in and cannot be changed.',
     'Opsi langganan dan akun Anda dikelola secara terpisah di Akun.':
         'Subscription and account options are managed separately in Account.',
     'Ubah foto': 'Change photo',
@@ -531,8 +534,18 @@ abstract final class VibrLocalizations {
     'Belum ada percakapan.': 'No conversations yet.',
     'Asisten AI sedang tidak tersedia.':
         'The AI assistant is currently unavailable.',
-    'Percakapan baru': 'New conversation',
-    'Tulis pesan untuk Asisten AI...': 'Write a message to AI Assistant...',
+    'Chat baru': 'New chat',
+    'Halo': 'Hi',
+    'Ada yang bisa kubantu?': 'How can I help?',
+    '7 hari terakhir': 'Last 7 days',
+    'Lebih lama': 'Older',
+    'Kirim': 'Send',
+    'Hapus gambar': 'Remove image',
+    'Jelaskan gambar ini.': 'Describe this image.',
+    'Ukuran gambar maksimal 5 MB.': 'Images can be 5 MB at most.',
+    'Asisten AI bisa saja keliru. Cek kembali info penting.':
+        'The AI assistant can make mistakes. Check important info.',
+    'Tanya apa saja, atau kirim gambar...': 'Ask anything, or send an image...',
     'Pesan disalin ke clipboard.': 'Message copied to clipboard.',
     'Apa itu Vibr?': 'What is Vibr?',
     'Cara menghubungkan Instagram': 'How to connect Instagram',

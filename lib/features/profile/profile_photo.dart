@@ -50,6 +50,16 @@ class ProfilePhotoTooLargeException implements Exception {
   const ProfilePhotoTooLargeException();
 }
 
+// Maksimal 2 huruf: "Budi Santoso" -> BS, "anjay" -> AN.
+String profileInitials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+'));
+  if (parts.first.isEmpty) return '';
+  final letters = parts.length > 1
+      ? parts[0].characters.first + parts[1].characters.first
+      : parts[0].characters.take(2).toString();
+  return letters.toUpperCase();
+}
+
 class ProfileAvatar extends StatefulWidget {
   const ProfileAvatar({
     super.key,
@@ -85,6 +95,12 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
           backgroundImage: hasPhoto ? FileImage(file!) : null,
           child: hasPhoto
               ? null
+              : widget.initials.isEmpty
+              ? Icon(
+                  Icons.person_rounded,
+                  size: widget.radius,
+                  color: theme.colorScheme.onSurfaceVariant,
+                )
               : Text(
                   widget.initials,
                   style: theme.textTheme.titleMedium?.copyWith(

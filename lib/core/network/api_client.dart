@@ -131,7 +131,10 @@ class ApiClient {
         queryParameters: queryParameters,
         options: Options(
           method: method.toUpperCase(),
-          contentType: body == null ? null : Headers.jsonContentType,
+          // Untuk FormData, Dio sendiri yang mengisi multipart + boundary.
+          contentType: body == null || body is FormData
+              ? null
+              : Headers.jsonContentType,
           extra: {'authenticated': authenticated},
           sendTimeout: timeout,
           receiveTimeout: timeout,

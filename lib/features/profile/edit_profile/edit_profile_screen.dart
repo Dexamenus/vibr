@@ -5,27 +5,40 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/localization/vibr_localizations.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/state/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/show_demo_message.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../profile_photo.dart';
+import '../profile_repository.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  const EditProfileScreen({
+    super.key,
+    required this.controller,
+    this.repository,
+  });
+
+  final AppController controller;
+  final ProfileRepository? repository;
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final TextEditingController _nameController = TextEditingController(
-    text: 'Faizal Isman',
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.controller.user?.name,
   );
-  final TextEditingController _emailController = TextEditingController(
-    text: 'isman.faizal2006@gmail.com',
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.controller.user?.email,
   );
+  late final ProfileRepository _repository =
+      widget.repository ?? ProfileRepository();
+  bool _isSaving = false;
   final ImagePicker _imagePicker = ImagePicker();
 
   @override
@@ -33,11 +46,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     // Menambahkan listener agar UI di kartu profil atas ter-update real-time saat mengetik
     _nameController.addListener(() => setState(() {}));
-    _emailController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
+    if (widget.repository == null) _repository.close();
     _nameController.dispose();
     _emailController.dispose();
     super.dispose();
@@ -72,23 +85,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  void _handleSaveChanges() {
+  Future<void> _handleSaveChanges() async {
+    if (_isSaving) return;
     FocusScope.of(context).unfocus();
-    showTopToast(context, message: 'Perubahan profil berhasil disimpan');
-    Navigator.pop(context, ProfilePhotoStore.photoPath.value);
+    final name = _nameController.text.trim();
+    if (name.isEmpty || name.length > 100) {
+      _showError('Nama wajib diisi, maksimal 100 karakter.');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final updated = await _repository.updateName(name);
+      widget.controller.updateUser(updated);
+      if (!mounted) return;
+      showTopToast(context, message: 'Perubahan profil berhasil disimpan');
+      Navigator.pop(context);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      _showError(
+        error is ApiException ? error.message : 'Profil gagal disimpan.',
+      );
+    }
   }
 
-  // Helper untuk mendapatkan inisial dari nama (Maksimal 2 huruf)
-  String _getInitials(String name) {
-    if (name.trim().isEmpty) return 'FI';
-    List<String> nameParts = name.trim().split(' ');
-    if (nameParts.length > 1) {
-      return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
-    }
-    return nameParts[0]
-        .substring(0, nameParts[0].length >= 2 ? 2 : 1)
-        .toUpperCase();
-  }
+  void _showError(String message) => showTopToast(
+    context,
+    message: message,
+    icon: Icons.error_outline_rounded,
+    iconColor: AppColors.red,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +146,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     children: [
                       Text(
-                        t('Kelola nama, email, dan foto profil Anda.'),
+                        t('Kelola nama dan foto profil Anda.'),
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 24),
@@ -132,7 +159,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               onTap: _handleChangePhoto,
                               customBorder: const CircleBorder(),
                               child: ProfileAvatar(
-                                initials: _getInitials(_nameController.text),
+                                initials: profileInitials(_nameController.text),
                                 radius: 32,
                               ),
                             ),
@@ -189,20 +216,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         label: t('Nama'),
                         hint: t('Masukkan nama Anda'),
                         controller: _nameController,
-                        textInputAction: TextInputAction.next,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _handleSaveChanges(),
                       ),
                       const SizedBox(height: 20),
                       AppTextField(
                         label: t('Alamat email'),
                         hint: t('Masukkan email Anda'),
                         controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _handleSaveChanges(),
+                        readOnly: true,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        t('Gunakan alamat email yang dapat Anda akses.'),
+                        t('Email dipakai untuk masuk dan tidak dapat diubah.'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 24),
@@ -235,7 +261,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         width: double.infinity,
                         height: 52,
                         child: FilledButton(
-                          onPressed: _handleSaveChanges,
+                          onPressed: _isSaving ? null : _handleSaveChanges,
                           child: Text(t('Simpan perubahan')),
                         ),
                       ),

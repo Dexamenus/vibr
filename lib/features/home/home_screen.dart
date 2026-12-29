@@ -233,11 +233,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Sapaan + tanggal + avatar (widget buatan sendiri, ada di bawah file ini).
-                    _Header(
-                      name: headerName,
-                      now: now,
-                      greetingOverride: headerGreetingOverride,
-                      onAvatarTap: widget.onOpenProfile,
+                    // Nama dari controller didahulukan supaya langsung ikut
+                    // berubah setelah profil diedit.
+                    ListenableBuilder(
+                      listenable: widget.controller,
+                      builder: (context, _) {
+                        final userName = widget.controller.user?.name.trim();
+                        return _Header(
+                          name: headerName,
+                          now: now,
+                          greetingOverride: userName != null && userName.isNotEmpty
+                              ? 'Hi, ${userName.split(RegExp(r'\s+')).first}'
+                              : headerGreetingOverride,
+                          initials: profileInitials(userName ?? ''),
+                          onAvatarTap: widget.onOpenProfile,
+                        );
+                      },
                     ),
                     if (_loadingDashboard)
                       const Padding(
@@ -350,12 +361,14 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.name,
     required this.now,
+    required this.initials,
     required this.onAvatarTap,
     this.greetingOverride,
   });
 
   final String name;
   final DateTime now;
+  final String initials;
   final VoidCallback onAvatarTap;
   // Kalau diisi (mis. dari backend), pakai ini; kalau null, hitung dari jam.
   final String? greetingOverride;
@@ -371,8 +384,6 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Ambil maksimal 3 huruf pertama nama untuk avatar (ternary: kondisi ? ya : tidak).
-    final initials = name.length > 3 ? name.substring(0, 3) : name;
     final greetingLine = greetingOverride != null && greetingOverride!.isNotEmpty
         ? greetingOverride!
         : '${VibrLocalizations.text(context, _greeting)}, $name';
@@ -401,7 +412,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        // CircleAvatar: lingkaran avatar berisi inisial nama.
+        // Avatar akun yang login (foto / inisial), sama dengan halaman Profil.
         Semantics(
           button: true,
           label: VibrLocalizations.text(context, 'Profil'),

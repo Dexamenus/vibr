@@ -220,8 +220,18 @@ class _VibrHomeState extends State<_VibrHome> {
   DateTime? _selectedScheduleDate;
   SocialPost? _editingPost;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.controller.user == null) widget.controller.loadUser();
+  }
+
   void _onNavigationSelected(int index) {
     if (index < 0 || index > 4 || index == _selectedIndex) return;
+    // Coba lagi kalau profil tadi gagal dimuat.
+    if (index == 4 && widget.controller.user == null) {
+      widget.controller.loadUser();
+    }
     setState(() {
       _selectedIndex = index;
       if (index != 2) _editingPost = null;

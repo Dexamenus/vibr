@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/auth_flow.dart';
 import '../../features/posts/published_post_repository.dart';
+import '../../features/profile/profile_repository.dart';
 import '../../features/schedule/post_schedule.dart';
 import '../../features/schedule/schedule_repository.dart';
 import '../models/app_models.dart';
@@ -128,6 +129,9 @@ class AppController extends ChangeNotifier {
   String brandName = 'Zahira Studio';
   String brandIndustry = 'Belum dipilih';
   Uint8List? brandImageBytes;
+  // Akun yang sedang login; null selama belum dimuat.
+  UserProfile? user;
+  int _userVersion = 0;
   bool _syncedFromBackend = false;
   Object? lastSyncError;
 
@@ -136,6 +140,30 @@ class AppController extends ChangeNotifier {
   Future<String?> _currentBrandId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+  }
+
+  void updateUser(UserProfile? value) {
+    _userVersion++;
+    user = value;
+    notifyListeners();
+  }
+
+  // Dipanggil saat app dibuka dengan sesi yang masih tersimpan.
+  Future<void> loadUser({ProfileRepository? repository}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool(AuthFlow.backendSessionPreferenceKey) ?? false)) return;
+
+    final repo = repository ?? ProfileRepository();
+    final version = _userVersion;
+    try {
+      final loaded = await repo.me();
+      // Abaikan kalau selama menunggu user sudah logout atau ganti nama.
+      if (version == _userVersion) updateUser(loaded);
+    } catch (error) {
+      debugPrint('Gagal memuat profil: $error');
+    } finally {
+      if (repository == null) repo.close();
+    }
   }
 
   // Sync _posts dari backend: GET schedules + GET published-posts, replace

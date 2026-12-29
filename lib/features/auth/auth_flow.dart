@@ -9,6 +9,7 @@ import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../brands/brand_repository.dart';
+import '../profile/profile_repository.dart';
 import 'auth_repository.dart';
 import 'brand_setup_screen.dart';
 import 'google_sign_in_service.dart';
@@ -152,7 +153,8 @@ class _AuthFlowState extends State<AuthFlow> {
   }
 
   Future<void> _signIn(String email, String password) async {
-    await _authRepository.signIn(email, password);
+    final result = await _authRepository.signIn(email, password);
+    widget.controller.updateUser(UserProfile.fromJson(result.user));
     final preferences = await SharedPreferences.getInstance();
     final savedSession = await preferences.setBool(
       AuthFlow.backendSessionPreferenceKey,
@@ -181,7 +183,8 @@ class _AuthFlowState extends State<AuthFlow> {
   // Dipanggil dari dua path: (a) tombol custom mobile → requestIdToken() →
   // sini; (b) di web, tombol resmi Google emit event → stream listener → sini.
   Future<void> _applyGoogleIdToken(String idToken) async {
-    await _authRepository.signInWithGoogle(idToken);
+    final result = await _authRepository.signInWithGoogle(idToken);
+    widget.controller.updateUser(UserProfile.fromJson(result.user));
     final preferences = await SharedPreferences.getInstance();
     final savedSession = await preferences.setBool(
       AuthFlow.backendSessionPreferenceKey,
@@ -302,6 +305,7 @@ class _AuthFlowState extends State<AuthFlow> {
       setState(() => _storageError = 'Anda belum keluar. Silakan coba lagi.');
       return;
     }
+    widget.controller.updateUser(null);
     if (!mounted) return;
     setState(() {
       _showApp = false;

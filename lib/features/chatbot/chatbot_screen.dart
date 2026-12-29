@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/localization/vibr_localizations.dart';
@@ -8,41 +9,31 @@ import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 import 'chat_repository.dart';
+import 'chat_sidebar.dart';
+import 'chatbot_avatar.dart';
 
-const String kChatbotAvatarAsset = 'assets/img/chatbot_avatar.png';
-
-class ChatbotAvatar extends StatelessWidget {
-  const ChatbotAvatar({super.key, required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Image.asset(
-        kChatbotAvatarAsset,
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-      ),
-    );
-  }
-}
+export 'chatbot_avatar.dart';
 
 class ChatbotScreen extends StatefulWidget {
-  const ChatbotScreen({super.key, this.controller, this.repository});
+  const ChatbotScreen({
+    super.key,
+    this.controller,
+    this.repository,
+    this.pickImage,
+  });
 
   final AppController? controller;
   final ChatRepository? repository;
+  final Future<XFile?> Function()? pickImage;
 
   @override
   State<ChatbotScreen> createState() => _ChatbotScreenState();
 }
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
+  static const _maxImageBytes = 5 * 1024 * 1024; // sama dengan batas server
+  static const _sidebarWidth = 300.0;
+  static const _wideLayoutWidth = 900.0;
   static const _quickPrompts = [
     'Apa itu Vibr?',
     'Cara menghubungkan Instagram',
@@ -56,6 +47,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   late final ChatRepository _repository = widget.repository ?? ChatRepository();
   String? _conversationId;
   bool _isReplying = false;
+  Uint8List? _image;
+
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  List<ChatConversation>? _conversations;
+  bool _historyFailed = false;
+  int _historyRequest = 0;
 
   // Naik setiap kali percakapan diganti, supaya balasan yang terlambat datang
   // tidak masuk ke percakapan lain.
@@ -65,7 +62,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   void initState() {
     super.initState();
     _messageController.addListener(() => setState(() {}));
-    _seedWelcomeMessage();
+    _loadHistory();
   }
 
   @override
@@ -76,41 +73,25 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     super.dispose();
   }
 
-  String get _brandName {
-    final name = widget.controller?.brandName.trim();
-    if (name == null || name.isEmpty || name == 'Merek Anda') {
-      return 'brand kamu';
-    }
-    return name;
-  }
-
-  void _seedWelcomeMessage() {
-    _messages
-      ..clear()
-      ..add(
-        _ChatMessage(
-          id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
-          text:
-              'Halo! Aku Asisten AI Vibr ✨\nAda yang bisa kubantu soal Vibr untuk $_brandName hari ini? Pilih topik cepat di bawah atau tulis pertanyaanmu.',
-          isUser: false,
-          timestamp: DateTime.now(),
-        ),
-      );
-  }
-
   void _resetChat() {
+    _scaffoldKey.currentState?.closeDrawer();
     setState(() {
       _session++;
       _conversationId = null;
       _isReplying = false;
-      _seedWelcomeMessage();
+      _image = null;
+      _messages.clear();
     });
     _scrollToBottom();
   }
 
   Future<void> _sendMessage([String? presetText]) async {
-    final text = (presetText ?? _messageController.text).trim();
-    if (text.isEmpty || _isReplying) return;
+    final typed = (presetText ?? _messageController.text).trim();
+    final image = _image;
+    if ((typed.isEmpty && image == null) || _isReplying) return;
+    final text = typed.isEmpty
+        ? VibrLocalizations.text(context, 'Jelaskan gambar ini.')
+        : typed;
 
     if (presetText == null) {
       _messageController.clear();
@@ -122,10 +103,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         _ChatMessage(
           id: 'user-${DateTime.now().microsecondsSinceEpoch}',
           text: text,
+          image: image,
           isUser: true,
           timestamp: DateTime.now(),
         ),
       );
+      _image = null;
       _isReplying = true;
     });
     _scrollToBottom();
@@ -135,7 +118,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       final result = await _repository.send(
         text,
         conversationId: _conversationId,
+        image: image,
       );
+      if (mounted) _loadHistory();
       if (!mounted || session != _session) return;
       setState(() {
         _conversationId = result.conversationId;
@@ -156,9 +141,35 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       setState(() {
         _messages.removeLast();
         _isReplying = false;
+        _image ??= image;
       });
-      if (_messageController.text.isEmpty) _messageController.text = text;
+      if (_messageController.text.isEmpty) _messageController.text = typed;
       _showError(error);
+    }
+  }
+
+  Future<void> _addImage() async {
+    try {
+      final picked =
+          await (widget.pickImage?.call() ??
+              // Diperkecil supaya cepat terkirim; cukup jelas untuk dibaca AI.
+              ImagePicker().pickImage(
+                source: ImageSource.gallery,
+                maxWidth: 1600,
+                maxHeight: 1600,
+                imageQuality: 85,
+              ));
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > _maxImageBytes) {
+        _showError(const ApiException(message: 'Ukuran gambar maksimal 5 MB.'));
+        return;
+      }
+      setState(() => _image = bytes);
+    } on PlatformException catch (_) {
+      if (!mounted) return;
+      _showError(const ApiException(message: 'Tidak dapat membuka galeri.'));
     }
   }
 
@@ -173,16 +184,30 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     );
   }
 
-  Future<void> _openHistory() async {
-    final selected = await showModalBottomSheet<ChatConversation>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => _HistorySheet(conversations: _repository.conversations()),
-    );
-    if (selected == null || !mounted) return;
+  Future<void> _loadHistory() async {
+    final request = ++_historyRequest;
+    try {
+      final conversations = await _repository.conversations();
+      if (!mounted || request != _historyRequest) return;
+      setState(() {
+        _conversations = conversations;
+        _historyFailed = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _historyRequest) return;
+      setState(() => _historyFailed = true);
+    }
+  }
+
+  Future<void> _openConversation(ChatConversation selected) async {
+    _scaffoldKey.currentState?.closeDrawer();
+    if (selected.id == _conversationId) return;
 
     final session = ++_session;
-    setState(() => _isReplying = true);
+    setState(() {
+      _isReplying = true;
+      _image = null;
+    });
     try {
       final history = await _repository.messages(selected.id);
       if (!mounted || session != _session) return;
@@ -195,6 +220,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               _ChatMessage(
                 id: item.id,
                 text: item.content,
+                image: item.image,
                 isUser: item.isUser,
                 timestamp: item.createdAt,
               ),
@@ -231,18 +257,38 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final t = (String value) => VibrLocalizations.text(context, value);
-    final showQuickPrompts = _messages.length <= 1 && !_isReplying;
+    final showWelcome = _messages.isEmpty && !_isReplying;
 
-    return Scaffold(
+    final isWide = MediaQuery.sizeOf(context).width >= _wideLayoutWidth;
+    final sidebar = ChatSidebar(
+      conversations: _conversations,
+      hasError: _historyFailed,
+      selectedId: _conversationId,
+      onNewChat: _resetChat,
+      onSelected: _openConversation,
+      onRetry: _loadHistory,
+    );
+
+    final chat = Scaffold(
+      key: _scaffoldKey,
       backgroundColor: theme.scaffoldBackgroundColor,
+      drawer: isWide ? null : Drawer(width: _sidebarWidth, child: sidebar),
+      onDrawerChanged: (isOpen) {
+        if (isOpen) _loadHistory();
+      },
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
+        titleSpacing: isWide ? 20 : 0,
+        leading: isWide
+            ? null
+            : IconButton(
+                key: const ValueKey('chatbot-history'),
+                tooltip: t('Riwayat percakapan'),
+                icon: const Icon(Icons.menu_rounded),
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
         title: Row(
           children: [
             const ChatbotAvatar(size: 40),
@@ -285,18 +331,20 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           ],
         ),
         actions: [
+          if (!isWide)
+            IconButton(
+              key: const ValueKey('chatbot-clear'),
+              tooltip: t('Chat baru'),
+              icon: const Icon(Icons.edit_square),
+              onPressed: _resetChat,
+            ),
           IconButton(
-            key: const ValueKey('chatbot-history'),
-            tooltip: t('Riwayat percakapan'),
-            icon: const Icon(Icons.history_rounded),
-            onPressed: _isReplying ? null : _openHistory,
+            key: const ValueKey('chatbot-close'),
+            tooltip: t('Tutup'),
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.maybePop(context),
           ),
-          IconButton(
-            key: const ValueKey('chatbot-clear'),
-            tooltip: t('Percakapan baru'),
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _resetChat,
-          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: LayoutBuilder(
@@ -307,41 +355,42 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               children: [
                 Divider(height: 1, color: theme.dividerColor),
                 Expanded(
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    padding: EdgeInsets.fromLTRB(
-                      constraints.maxWidth < 420 ? 14 : 20,
-                      16,
-                      constraints.maxWidth < 420 ? 14 : 20,
-                      16,
-                    ),
-                    itemCount:
-                        _messages.length +
-                        (_isReplying ? 1 : 0) +
-                        (showQuickPrompts ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index < _messages.length) {
-                        final message = _messages[index];
-                        return _ChatBubble(
-                          message: message,
-                          onCopy: message.isUser
-                              ? null
-                              : () => _copyMessage(message.text),
-                        );
-                      }
-                      if (showQuickPrompts && index == _messages.length) {
-                        return _QuickPromptSection(
+                  child: showWelcome
+                      ? _WelcomeView(
+                          controller: widget.controller,
                           prompts: _quickPrompts,
-                          onTap: _sendMessage,
-                        );
-                      }
-                      return const _TypingBubble();
-                    },
-                  ),
+                          onPrompt: _sendMessage,
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: constraints.maxWidth < 420 ? 14 : 20,
+                            vertical: 16,
+                          ),
+                          itemCount: _messages.length + (_isReplying ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == _messages.length) {
+                              return const _TypingBubble();
+                            }
+                            final message = _messages[index];
+                            return _ChatBubble(
+                              message: message,
+                              showDisclaimer:
+                                  !message.isUser &&
+                                  index == _messages.length - 1,
+                              onCopy: message.isUser
+                                  ? null
+                                  : () => _copyMessage(message.text),
+                            );
+                          },
+                        ),
                 ),
                 _ChatComposer(
                   controller: _messageController,
                   enabled: !_isReplying,
+                  image: _image,
+                  onAddImage: _addImage,
+                  onRemoveImage: () => setState(() => _image = null),
                   onSend: _sendMessage,
                 ),
               ],
@@ -350,62 +399,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         ),
       ),
     );
-  }
-}
 
-class _HistorySheet extends StatelessWidget {
-  const _HistorySheet({required this.conversations});
-
-  final Future<List<ChatConversation>> conversations;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final t = (String value) => VibrLocalizations.text(context, value);
-
-    return SafeArea(
-      child: FutureBuilder<List<ChatConversation>>(
-        future: conversations,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const SizedBox(
-              height: 160,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final items = snapshot.data ?? const <ChatConversation>[];
-          if (items.isEmpty) {
-            return SizedBox(
-              height: 160,
-              child: Center(
-                child: Text(
-                  t(
-                    snapshot.hasError
-                        ? 'Riwayat gagal dimuat.'
-                        : 'Belum ada percakapan.',
-                  ),
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            );
-          }
-          return ListView.builder(
-            shrinkWrap: true,
-            itemCount: items.length,
-            itemBuilder: (context, index) => ListTile(
-              title: Text(
-                items[index].title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                DateFormat('dd/MM/yyyy HH:mm').format(items[index].updatedAt),
-              ),
-              onTap: () => Navigator.pop(context, items[index]),
-            ),
-          );
-        },
-      ),
+    if (!isWide) return chat;
+    return Row(
+      children: [
+        SizedBox(width: _sidebarWidth, child: sidebar),
+        VerticalDivider(width: 1, color: theme.dividerColor),
+        Expanded(child: chat),
+      ],
     );
   }
 }
@@ -414,20 +415,27 @@ class _ChatMessage {
   const _ChatMessage({
     required this.id,
     required this.text,
+    this.image,
     required this.isUser,
     required this.timestamp,
   });
 
   final String id;
   final String text;
+  final Uint8List? image;
   final bool isUser;
   final DateTime timestamp;
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.message, this.onCopy});
+  const _ChatBubble({
+    required this.message,
+    required this.showDisclaimer,
+    this.onCopy,
+  });
 
   final _ChatMessage message;
+  final bool showDisclaimer;
   final VoidCallback? onCopy;
 
   @override
@@ -453,6 +461,22 @@ class _ChatBubble extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (message.image != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              // Ukuran tetap supaya posisi scroll tidak bergeser saat gambar
+              // selesai dimuat.
+              child: Image.memory(
+                message.image!,
+                width: 220,
+                height: 220,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const _BrokenImage(),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           SelectableText(
             message.text,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -495,62 +519,120 @@ class _ChatBubble extends StatelessWidget {
       ),
     );
 
+    final row = Row(
+      mainAxisAlignment: isUser
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (!isUser) ...[
+          const Padding(
+            padding: EdgeInsets.only(right: 8, bottom: 2),
+            child: ChatbotAvatar(size: 32),
+          ),
+        ],
+        Flexible(child: bubble),
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: isUser
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!isUser) ...[
-            const Padding(
-              padding: EdgeInsets.only(right: 8, bottom: 2),
-              child: ChatbotAvatar(size: 32),
+          row,
+          if (showDisclaimer)
+            Padding(
+              // Sejajar dengan balon: lebar avatar 32 + jarak 8.
+              padding: const EdgeInsets.only(left: 40, top: 8),
+              child: Text(
+                VibrLocalizations.text(
+                  context,
+                  'Asisten AI bisa saja keliru. Cek kembali info penting.',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             ),
-          ],
-          Flexible(child: bubble),
         ],
       ),
     );
   }
 }
 
-class _QuickPromptSection extends StatelessWidget {
-  const _QuickPromptSection({required this.prompts, required this.onTap});
+/// Layar awal percakapan: menyapa akun yang login dan menawarkan pertanyaan.
+class _WelcomeView extends StatelessWidget {
+  const _WelcomeView({
+    required this.controller,
+    required this.prompts,
+    required this.onPrompt,
+  });
 
+  final AppController? controller;
   final List<String> prompts;
-  final ValueChanged<String> onTap;
+  final ValueChanged<String> onPrompt;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final t = (String value) => VibrLocalizations.text(context, value);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    String t(String value) => VibrLocalizations.text(context, value);
 
-    return Padding(
-      padding: const EdgeInsets.only(left: 36, top: 2, bottom: 12),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final prompt in prompts)
-            ActionChip(
-              label: Text(
-                t(prompt),
-                style: TextStyle(
-                  color: colors.primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: ChatbotAvatar(size: 72),
+            ),
+            const SizedBox(height: 16),
+            // Nama bisa baru selesai dimuat setelah layar ini terbuka.
+            ListenableBuilder(
+              listenable: Listenable.merge([controller]),
+              builder: (context, _) {
+                final name = (controller?.user?.name ?? '')
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .first;
+                return Text(
+                  '${t('Halo')}${name.isEmpty ? '' : ', $name'}! 👋\n'
+                  '${t('Ada yang bisa kubantu?')}',
+                  key: const ValueKey('chatbot-greeting'),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            for (final prompt in prompts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OutlinedButton(
+                  onPressed: () => onPrompt(t(prompt)),
+                  style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    minimumSize: const Size.fromHeight(48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    foregroundColor: colors.onSurface,
+                    side: BorderSide(color: theme.dividerColor),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(t(prompt)),
                 ),
               ),
-              backgroundColor: colors.primary.withValues(alpha: 0.08),
-              side: BorderSide(color: colors.primary.withValues(alpha: 0.25)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              onPressed: () => onTap(t(prompt)),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -633,96 +715,159 @@ class _ChatComposer extends StatelessWidget {
   const _ChatComposer({
     required this.controller,
     required this.enabled,
+    required this.image,
+    required this.onAddImage,
+    required this.onRemoveImage,
     required this.onSend,
   });
 
   final TextEditingController controller;
   final bool enabled;
+  final Uint8List? image;
+  final VoidCallback onAddImage;
+  final VoidCallback onRemoveImage;
   final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final canSend = enabled && controller.text.trim().isNotEmpty;
+    final canSend =
+        enabled && (controller.text.trim().isNotEmpty || image != null);
     final t = (String value) => VibrLocalizations.text(context, value);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: theme.dividerColor)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('chatbot-input'),
-                  controller: controller,
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) {
-                    if (canSend) onSend();
-                  },
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurface,
-                    fontSize: 14,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: t('Tulis pesan untuk Asisten AI...'),
-                    filled: true,
-                    fillColor: theme.scaffoldBackgroundColor,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: theme.dividerColor),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: theme.dividerColor),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide(color: colors.primary, width: 1.4),
-                    ),
-                  ),
-                ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: theme.dividerColor),
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 46,
-                height: 46,
-                child: Material(
-                  color: canSend
-                      ? colors.primary
-                      : colors.surfaceContainerHighest,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    key: const ValueKey('chatbot-send'),
-                    customBorder: const CircleBorder(),
-                    onTap: canSend ? onSend : null,
-                    child: Icon(
-                      Icons.send_rounded,
-                      size: 20,
-                      color: canSend
-                          ? colors.onPrimary
-                          : colors.onSurfaceVariant,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (image != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              image!,
+                              key: const ValueKey('chatbot-image-preview'),
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const _BrokenImage(),
+                            ),
+                          ),
+                          Positioned(
+                            top: -10,
+                            right: -10,
+                            child: IconButton.filled(
+                              key: const ValueKey('chatbot-remove-image'),
+                              tooltip: t('Hapus gambar'),
+                              onPressed: onRemoveImage,
+                              iconSize: 14,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 26,
+                                height: 26,
+                              ),
+                              padding: EdgeInsets.zero,
+                              style: IconButton.styleFrom(
+                                backgroundColor: colors.onSurface,
+                                foregroundColor: colors.surface,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        key: const ValueKey('chatbot-add-image'),
+                        tooltip: t('Tambah gambar'),
+                        onPressed: enabled ? onAddImage : null,
+                        icon: const Icon(Icons.add_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: colors.surfaceContainerHighest,
+                          foregroundColor: colors.onSurface,
+                          fixedSize: const Size(44, 44),
+                        ),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('chatbot-input'),
+                          controller: controller,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) {
+                            if (canSend) onSend();
+                          },
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurface,
+                            fontSize: 14,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: t('Tanya apa saja, atau kirim gambar...'),
+                            filled: false,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 13,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const ValueKey('chatbot-send'),
+                        tooltip: t('Kirim'),
+                        onPressed: canSend ? onSend : null,
+                        icon: const Icon(Icons.arrow_upward_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          disabledBackgroundColor:
+                              colors.surfaceContainerHighest,
+                          disabledForegroundColor: colors.onSurfaceVariant,
+                          fixedSize: const Size(44, 44),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _BrokenImage extends StatelessWidget {
+  const _BrokenImage();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 72,
+    height: 72,
+    child: Icon(Icons.broken_image_outlined),
+  );
 }
