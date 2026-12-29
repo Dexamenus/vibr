@@ -1,0 +1,6 @@
+# Salin menjadi key.properties (sudah di-gitignore), lalu isi. Jangan di-commit.
+# Pakai garis miring biasa (/) pada path Windows.
+storeFile=C:/Users/<nama>/vibr-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=
