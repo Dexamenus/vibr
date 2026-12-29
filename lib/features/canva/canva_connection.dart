@@ -23,12 +23,6 @@ class CanvaConnection extends ChangeNotifier {
   }
 
   Future<void> authorize() async {
-    if (!kIsWeb) {
-      // TODO(mobile): pakai url_launcher atau flutter_appauth.
-      throw UnsupportedError(
-        'Koneksi Canva via web dulu. Mobile belum di-wire.',
-      );
-    }
     final url = await _repo.getConnectUrl();
     final ok = await launchOAuthPopupAndPoll(
       url: url,

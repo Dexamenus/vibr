@@ -6,6 +6,7 @@ import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/primary_button.dart';
+import 'delete_scheduled_post.dart';
 import 'schedule_post_tile.dart';
 
 class SchedulePostListScreen extends StatefulWidget {
@@ -64,34 +65,7 @@ class _SchedulePostListScreenState extends State<SchedulePostListScreen> {
         widget.onPostEdit(post);
         Navigator.of(context).pop();
       case SchedulePostAction.delete:
-        final shouldDelete = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(VibrLocalizations.text(context, 'Hapus postingan?')),
-            content: Text(
-              VibrLocalizations.text(
-                context,
-                'Postingan ini akan dihapus dari jadwal.',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(VibrLocalizations.text(context, 'Batal')),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  VibrLocalizations.text(context, 'Hapus'),
-                  style: TextStyle(color: AppColors.red),
-                ),
-              ),
-            ],
-          ),
-        );
-        if (shouldDelete == true) {
-          widget.controller.deletePost(post.id);
-        }
+        await confirmDeleteScheduledPost(context, widget.controller, post);
     }
   }
 

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/config/app_features.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../auth/auth_flow.dart';
 import '../auth/auth_repository.dart';
 import '../auth/brand_setup_screen.dart';
 import '../brands/brand_repository.dart';
+import 'delete_account_dialog.dart';
 import 'profile_photo.dart';
 
 // Import seluruh halaman fitur profil
@@ -88,6 +90,10 @@ class ProfileScreen extends StatelessWidget {
     if (shouldSignOut == true) {
       await onSignOut();
     }
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    if (await showDeleteAccountDialog(context)) await onSignOut();
   }
 
   String _brandSubtitle(BuildContext context) {
@@ -377,7 +383,11 @@ class ProfileScreen extends StatelessWidget {
                     context: context,
                     icon: Icons.calendar_today_outlined,
                     title: t('Pustaka'),
-                    value: t('Buat Gambar, Hapus BG, Buat Canva'),
+                    value: t(
+                      AppFeatures.removeBackground
+                          ? 'Buat Gambar, Hapus BG, Buat Canva'
+                          : 'Buat Gambar, Canva',
+                    ),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -412,6 +422,17 @@ class ProfileScreen extends StatelessWidget {
                           letterSpacing: 0.5,
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton(
+                      key: const ValueKey('delete-account-button'),
+                      onPressed: () => _deleteAccount(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.red,
+                      ),
+                      child: Text(t('Hapus akun')),
                     ),
                   ),
                   const SizedBox(height: 24),

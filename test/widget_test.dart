@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibr/app.dart';
+import 'package:vibr/features/remove_background/remove_background_screen.dart';
 import 'package:vibr/shared/widgets/metric_card.dart';
 
 Future<void> _finishFirstLaunch(WidgetTester tester) async {
@@ -475,12 +477,15 @@ void main() {
   testWidgets('Remove background tool opens its upload screen', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const VibrApp());
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Hapus BG'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus BG'));
+    // Pintasan di Beranda disembunyikan (AppFeatures.removeBackground).
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('id', 'ID'),
+        supportedLocales: [Locale('id', 'ID')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: RemoveBackgroundScreen(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Unggah gambar'), findsOneWidget);
@@ -530,9 +535,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jadwal Baru'), findsOneWidget);
 
-    await tester.tap(find.text('Wawasan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kinerja konten'), findsOneWidget);
+    // Wawasan disembunyikan selama masih memakai data contoh.
+    expect(find.text('Wawasan'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();

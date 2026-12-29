@@ -162,10 +162,13 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
     try {
       final bytes = await _repo.exportPng(job.jobId);
       if (!mounted) return;
-      _saveBytesAsFile(bytes, 'vibr-${job.jobId}.png');
+      final saved = await savePng(bytes, 'vibr-${job.jobId}.png');
+      if (!saved || !mounted) return;
       showTopToast(
         context,
-        message: 'File diunduh. Cek folder Download browser.',
+        message: kIsWeb
+            ? 'File diunduh. Cek folder Download browser.'
+            : 'Gambar berhasil disimpan.',
         icon: Icons.check_circle_outline_rounded,
         iconColor: AppColors.teal,
       );
@@ -192,11 +195,6 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
     } finally {
       if (mounted) setState(() => _downloading = false);
     }
-  }
-
-  // Web: blob + anchor click. Mobile: TODO (path_provider + share_plus).
-  void _saveBytesAsFile(Uint8List bytes, String filename) {
-    triggerBrowserDownload(bytes, filename);
   }
 
   Future<void> _saveToLibrary() async {
@@ -454,11 +452,18 @@ class _CanvaEditButton extends StatelessWidget {
     );
   }
 
-  void _openUrl(String url, BuildContext context) {
-    if (kIsWeb) {
-      openInNewTab(url);
-    } else {
-      showTopToast(context, message: 'Buka URL belum di-wire di mobile.');
+  Future<void> _openUrl(String url, BuildContext context) async {
+    var opened = false;
+    try {
+      opened = await openExternalUrl(url);
+    } catch (_) {}
+    if (!opened && context.mounted) {
+      showTopToast(
+        context,
+        message: 'Canva tidak dapat dibuka.',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.red,
+      );
     }
   }
 }

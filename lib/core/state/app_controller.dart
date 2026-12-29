@@ -7,6 +7,7 @@ import '../../features/profile/profile_repository.dart';
 import '../../features/schedule/post_schedule.dart';
 import '../../features/schedule/schedule_repository.dart';
 import '../models/app_models.dart';
+import '../network/api_exception.dart';
 
 class AppController extends ChangeNotifier {
   AppController() {
@@ -144,6 +145,11 @@ class AppController extends ChangeNotifier {
 
   void updateUser(UserProfile? value) {
     _userVersion++;
+    // Ganti akun atau logout: buang postingan contoh / milik akun sebelumnya.
+    if (value?.email != user?.email && (user != null || !_syncedFromBackend)) {
+      _posts = [];
+      _syncedFromBackend = false;
+    }
     user = value;
     notifyListeners();
   }
@@ -152,6 +158,12 @@ class AppController extends ChangeNotifier {
   Future<void> loadUser({ProfileRepository? repository}) async {
     final prefs = await SharedPreferences.getInstance();
     if (!(prefs.getBool(AuthFlow.backendSessionPreferenceKey) ?? false)) return;
+
+    // Postingan contoh tidak boleh tampil di akun asli.
+    if (!_syncedFromBackend) {
+      _posts = [];
+      notifyListeners();
+    }
 
     final repo = repository ?? ProfileRepository();
     final version = _userVersion;
@@ -206,7 +218,7 @@ class AppController extends ChangeNotifier {
       PostScheduleStatus.scheduled => PostStatus.scheduled,
       PostScheduleStatus.publishing => PostStatus.scheduled,
       PostScheduleStatus.published => PostStatus.published,
-      PostScheduleStatus.failed => PostStatus.scheduled,
+      PostScheduleStatus.failed => PostStatus.failed,
       PostScheduleStatus.canceled => PostStatus.draft,
       PostScheduleStatus.unknown => defaultStatus,
     };
@@ -395,6 +407,25 @@ class AppController extends ChangeNotifier {
     _posts.add(post);
     notifyListeners();
     return post;
+  }
+
+  // Hapus di server dulu; kalau gagal, jadwal tetap tampil karena masih akan
+  // tayang.
+  Future<void> deleteScheduledPost(
+    SocialPost post, {
+    ScheduleRepository? scheduleRepo,
+  }) async {
+    if (post.isFromBackend) {
+      final repo = scheduleRepo ?? ScheduleRepository();
+      try {
+        await repo.delete(post.id);
+      } on ApiException catch (error) {
+        if (error.statusCode != 404) rethrow; // 404 = sudah terhapus.
+      } finally {
+        if (scheduleRepo == null) repo.close();
+      }
+    }
+    deletePost(post.id);
   }
 
   void deletePost(String id) {

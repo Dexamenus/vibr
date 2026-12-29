@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../auth/oauth_popup_launcher.dart';
 import 'social_account_repository.dart';
 
@@ -17,11 +15,6 @@ class SocialConnectionService {
     required String platform,
     required String brandId,
   }) async {
-    if (!kIsWeb) {
-      throw UnsupportedError(
-        'OAuth $platform via web dulu. Mobile belum di-wire.',
-      );
-    }
     final url = await _repo.getConnectUrl(
       platform: platform,
       brandId: brandId,

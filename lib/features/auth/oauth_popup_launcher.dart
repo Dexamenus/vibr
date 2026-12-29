@@ -1,3 +1,3 @@
-// Conditional export: web implementation kalau target web, stub kalau bukan.
-export 'oauth_popup_launcher_stub.dart'
+// Web: popup browser. Android/iOS: tab browser di dalam aplikasi.
+export 'oauth_popup_launcher_mobile.dart'
     if (dart.library.html) 'oauth_popup_launcher_web.dart';

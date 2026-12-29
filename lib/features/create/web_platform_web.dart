@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 // Trigger browser download: bikin Blob dari bytes → object URL → anchor click.
-void triggerBrowserDownload(Uint8List bytes, String filename) {
+Future<bool> savePng(Uint8List bytes, String filename) async {
   final blob = web.Blob(
     [bytes.toJS].toJS,
     web.BlobPropertyBag(type: 'image/png'),
@@ -21,8 +21,10 @@ void triggerBrowserDownload(Uint8List bytes, String filename) {
   Future<void>.delayed(const Duration(seconds: 1), () {
     web.URL.revokeObjectURL(url);
   });
+  return true;
 }
 
-void openInNewTab(String url) {
+Future<bool> openExternalUrl(String url) async {
   web.window.open(url, '_blank');
+  return true;
 }

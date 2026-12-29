@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/app_models.dart';
 import '../../core/models/dashboard_home.dart';
+import '../../core/config/app_features.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -30,10 +31,11 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenScheduleList,
     required this.onOpenPublishedPosts,
     required this.onOpenInsightsOverview,
-    required this.onOpenInsightsComments,
+    this.onOpenInsightsComments,
     required this.onOpenProfile,
     this.onNavigationSelected,
     this.onOpenSchedule,
+    this.onPostTap,
     this.showBottomNavigation = true,
   });
 
@@ -41,10 +43,12 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenScheduleList;
   final VoidCallback onOpenPublishedPosts;
   final VoidCallback onOpenInsightsOverview;
-  final VoidCallback onOpenInsightsComments;
+  // null = kartu komentar tidak bisa ditekan.
+  final VoidCallback? onOpenInsightsComments;
   final VoidCallback onOpenProfile;
   final ValueChanged<int>? onNavigationSelected;
   final VoidCallback? onOpenSchedule;
+  final ValueChanged<SocialPost>? onPostTap;
   final bool showBottomNavigation;
 
   @override
@@ -157,6 +161,15 @@ class _HomeScreenState extends State<HomeScreen> {
             final scheduledPosts = widget.controller.posts
                 .where((post) => post.status == PostStatus.scheduled)
                 .toList();
+            // Yang gagal tayang ikut ditampilkan supaya tidak luput dari user.
+            final todayPosts = widget.controller
+                .postsOn(now)
+                .where(
+                  (post) =>
+                      post.status == PostStatus.scheduled ||
+                      post.status == PostStatus.failed,
+                )
+                .toList();
             final publishedInLastSevenDays = widget.controller
                 .publishedPostsBetween(
                   now.subtract(const Duration(days: 7)),
@@ -186,8 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: widget.onOpenInsightsComments,
               ),
               MetricCard(
-                value: '24',
+                value: _dashboardData?.newComments?.toString() ?? '—',
                 label: VibrLocalizations.text(context, 'Komentar baru'),
+                caption: VibrLocalizations.text(context, '7 hari terakhir'),
                 icon: Icons.chat_bubble_outline_rounded,
                 onTap: widget.onOpenInsightsComments,
               ),
@@ -286,20 +300,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     actionLabel: VibrLocalizations.text(context, 'Lihat semua'),
                     onAction: widget.onOpenScheduleList,
                   ),
-                  if (scheduledPosts.isEmpty)
+                  if (todayPosts.isEmpty)
                     Text(
                       VibrLocalizations.text(
                         context,
-                        'Belum ada postingan terjadwal.',
+                        'Belum ada jadwal untuk hari ini.',
                       ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     )
                   else
-                    for (final post in scheduledPosts.take(3)) ...[
+                    for (final post in todayPosts.take(3)) ...[
                       SchedulePostTile(
                         post: post,
                         showMenu: false,
-                        onTap: widget.onOpenScheduleList,
+                        onTap: () => widget.onPostTap != null
+                            ? widget.onPostTap!(post)
+                            : widget.onOpenScheduleList(),
                         onMenuAction: (_) => widget.onOpenScheduleList(),
                       ),
                       const SizedBox(height: 12),
@@ -330,6 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Canva: cek koneksi dulu (popup status / hubungkan). Kalau sudah terhubung, buka form Canva.
                         onTap: () => openCanva(context, _canva),
                       ),
+                      if (AppFeatures.removeBackground)
                       _ToolButton(
                         icon: const Icon(Icons.layers_clear_outlined, size: 24),
                         label: VibrLocalizations.text(context, 'Hapus BG'),

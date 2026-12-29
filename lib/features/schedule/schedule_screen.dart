@@ -6,7 +6,7 @@ import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
-import '../../shared/widgets/show_demo_message.dart';
+import 'delete_scheduled_post.dart';
 import 'schedule_calendar.dart';
 import 'schedule_empty_state.dart';
 import 'schedule_post_tile.dart';
@@ -177,38 +177,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       case SchedulePostAction.edit:
         widget.onPostEdit(post);
       case SchedulePostAction.delete:
-        final shouldDelete = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            title: Text(VibrLocalizations.text(context, 'Hapus postingan?')),
-            content: Text(
-              VibrLocalizations.text(
-                context,
-                'Postingan ini akan dihapus dari jadwal.',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(VibrLocalizations.text(context, 'Batal')),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  VibrLocalizations.text(context, 'Hapus'),
-                  style: TextStyle(color: AppColors.red),
-                ),
-              ),
-            ],
-          ),
-        );
-        if (shouldDelete == true) {
-          widget.controller.deletePost(post.id);
-          if (mounted) {
-            showDemoMessage(context, 'Postingan dihapus dari jadwal.');
-          }
-        }
+        await confirmDeleteScheduledPost(context, widget.controller, post);
     }
   }
 

@@ -128,6 +128,29 @@ class ScheduleRepository {
     );
   }
 
+  // PATCH /schedules/:id. Yang null tidak diubah.
+  Future<void> update(
+    String scheduleId, {
+    required String title,
+    required String caption,
+    required DateTime scheduledAt,
+    required String postType,
+    String? socialAccountId,
+    List<String>? mediaAssetIds,
+  }) async {
+    await _apiClient.patch(
+      'schedules/$scheduleId',
+      body: {
+        'title': title,
+        'caption': caption,
+        'scheduledAt': scheduledAt.toUtc().toIso8601String(),
+        'postType': postType,
+        if (socialAccountId != null) 'socialAccountId': socialAccountId,
+        if (mediaAssetIds != null) 'mediaAssetIds': mediaAssetIds,
+      },
+    );
+  }
+
   Future<void> delete(String scheduleId) async {
     await _apiClient.delete('schedules/$scheduleId');
   }

@@ -27,6 +27,10 @@ class ProfileRepository {
   Future<UserProfile> updateName(String name) async =>
       _parse(await _apiClient.patch('users/me', body: {'name': name}));
 
+  // Menghapus akun beserta semua datanya di server. Tidak bisa dibatalkan.
+  Future<void> deleteAccount() =>
+      _apiClient.delete('users/me', timeout: const Duration(seconds: 90));
+
   UserProfile _parse(Object? response) {
     if (response is! Map) {
       throw const ApiException(message: 'Data profil dari server tidak valid.');

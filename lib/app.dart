@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/config/app_features.dart';
 import 'core/models/app_models.dart';
 import 'core/localization/vibr_localizations.dart';
 import 'core/state/app_controller.dart';
@@ -358,12 +359,14 @@ class _VibrHomeState extends State<_VibrHome> {
                   onOpenPublishedPosts: _openPublishedPosts,
                   onOpenInsightsOverview: () =>
                       _openInsights(InsightsTab.overview),
-                  onOpenInsightsComments: () =>
-                      _openInsights(InsightsTab.comments),
+                  onOpenInsightsComments: AppFeatures.insights
+                      ? () => _openInsights(InsightsTab.comments)
+                      : null,
                   onOpenProfile: () => _onNavigationSelected(4),
                   showBottomNavigation: false,
                   onNavigationSelected: _onNavigationSelected,
                   onOpenSchedule: () => _onNavigationSelected(1),
+                  onPostTap: _openPostDetail,
                 ),
                 ScheduleScreen(
                   key: ValueKey(_scheduleVersion),
@@ -393,10 +396,12 @@ class _VibrHomeState extends State<_VibrHome> {
                   initialPost: _editingPost,
                   showBottomNavigation: false,
                 ),
-                InsightsScreen(
-                  initialTab: _insightsTab,
-                  onTabChanged: (tab) => _insightsTab = tab,
-                ),
+                AppFeatures.insights
+                    ? InsightsScreen(
+                        initialTab: _insightsTab,
+                        onTabChanged: (tab) => _insightsTab = tab,
+                      )
+                    : const SizedBox.shrink(),
                 ProfileScreen(
                   controller: widget.controller,
                   onBack: () => _onNavigationSelected(0),

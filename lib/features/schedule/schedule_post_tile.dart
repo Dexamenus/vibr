@@ -8,7 +8,7 @@ import '../../shared/widgets/social_platform_icon.dart';
 
 enum SchedulePostAction { details, edit, delete }
 
-Widget _tileThumb(SocialPost post) {
+Widget postThumbnail(SocialPost post) {
   if (post.imageBytes != null) {
     return Image.memory(post.imageBytes!, fit: BoxFit.cover);
   }
@@ -47,6 +47,9 @@ class SchedulePostTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final statusColor = post.status == PostStatus.failed
+        ? post.status.color
+        : AppColors.teal;
     return Material(
       key: ValueKey('schedule-post-${post.id}'),
       color: Theme.of(context).colorScheme.surface,
@@ -69,7 +72,7 @@ class SchedulePostTile extends StatelessWidget {
                 height: 54,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: _tileThumb(post),
+                  child: postThumbnail(post),
                 ),
               ),
               const SizedBox(width: 11),
@@ -100,13 +103,13 @@ class SchedulePostTile extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.teal.withValues(alpha: 0.12),
+                            color: statusColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             VibrLocalizations.text(context, post.status.label),
                             style: TextStyle(
-                              color: AppColors.teal,
+                              color: statusColor,
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
                             ),
@@ -161,18 +164,22 @@ class SchedulePostTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    PopupMenuItem(
-                      value: SchedulePostAction.edit,
-                      child: Text(
-                        VibrLocalizations.text(context, 'Edit postingan'),
+                    // Yang sudah tayang di platform tidak bisa diubah dari sini.
+                    if (!post.isFromBackend ||
+                        post.status != PostStatus.published) ...[
+                      PopupMenuItem(
+                        value: SchedulePostAction.edit,
+                        child: Text(
+                          VibrLocalizations.text(context, 'Edit postingan'),
+                        ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: SchedulePostAction.delete,
-                      child: Text(
-                        VibrLocalizations.text(context, 'Hapus postingan'),
+                      PopupMenuItem(
+                        value: SchedulePostAction.delete,
+                        child: Text(
+                          VibrLocalizations.text(context, 'Hapus postingan'),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
             ],

@@ -5,6 +5,7 @@ import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../shared/widgets/social_platform_icon.dart';
+import '../schedule/schedule_post_tile.dart';
 
 class PublishedPostsScreen extends StatefulWidget {
   const PublishedPostsScreen({
@@ -219,19 +220,10 @@ class _PublishedPostTile extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: post.imageBytes == null
-                    ? Image.asset(
-                        'assets/img/Violet orbits artwork.png',
-                        width: 58,
-                        height: 58,
-                        fit: BoxFit.cover,
-                      )
-                    : Image.memory(
-                        post.imageBytes!,
-                        width: 58,
-                        height: 58,
-                        fit: BoxFit.cover,
-                      ),
+                child: SizedBox.square(
+                  dimension: 58,
+                  child: postThumbnail(post),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -285,6 +277,7 @@ class _PublishedPostTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 4),
+              if (!post.isFromBackend)
               PopupMenuButton<String>(
                 key: ValueKey('published-post-options-${post.id}'),
                 tooltip: VibrLocalizations.text(context, 'Opsi postingan'),

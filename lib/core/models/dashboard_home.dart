@@ -9,6 +9,7 @@ class DashboardHome {
     required this.scheduledCount,
     required this.publishedThisWeek,
     required this.needReplyCount,
+    this.newComments,
     required this.tools,
   });
 
@@ -20,6 +21,8 @@ class DashboardHome {
   final int scheduledCount;
   final int publishedThisWeek;
   final int needReplyCount;
+  // null kalau server versi lama belum mengirimnya.
+  final int? newComments;
   final List<String> tools;
 
   factory DashboardHome.fromJson(Map<String, dynamic> json) {
@@ -35,6 +38,7 @@ class DashboardHome {
       scheduledCount: (stats['scheduled'] as num?)?.toInt() ?? 0,
       publishedThisWeek: (stats['publishedThisWeek'] as num?)?.toInt() ?? 0,
       needReplyCount: (stats['needReply'] as num?)?.toInt() ?? 0,
+      newComments: (stats['newComments'] as num?)?.toInt(),
       tools: tools is List
           ? tools.map((e) => e.toString()).toList(growable: false)
           : const <String>[],

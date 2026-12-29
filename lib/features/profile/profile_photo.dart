@@ -44,6 +44,14 @@ abstract final class ProfilePhotoStore {
     photoPath.value = destination.path;
     return destination.path;
   }
+
+  static Future<void> clear() async {
+    final preferences = await SharedPreferences.getInstance();
+    final path = preferences.getString(_preferenceKey);
+    await preferences.remove(_preferenceKey);
+    photoPath.value = null;
+    if (path != null && File(path).existsSync()) await File(path).delete();
+  }
 }
 
 class ProfilePhotoTooLargeException implements Exception {

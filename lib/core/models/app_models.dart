@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-enum PostStatus { scheduled, published, draft }
+enum PostStatus { scheduled, published, draft, failed }
 
 enum CommentSentiment { positive, question, negative, spam }
 
@@ -163,12 +163,14 @@ extension PostStatusLabel on PostStatus {
     PostStatus.scheduled => 'Terjadwal',
     PostStatus.published => 'Dipublikasikan',
     PostStatus.draft => 'Draf',
+    PostStatus.failed => 'Gagal tayang',
   };
 
   Color get color => switch (this) {
     PostStatus.scheduled => const Color(0xFF61A7FF),
     PostStatus.published => const Color(0xFF20D6B0),
     PostStatus.draft => const Color(0xFFFFC45C),
+    PostStatus.failed => const Color(0xFFFF6B7A),
   };
 }
 

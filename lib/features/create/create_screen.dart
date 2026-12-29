@@ -17,6 +17,7 @@ import '../../shared/widgets/top_toast.dart';
 import '../ai/ai_repository.dart';
 import '../auth/auth_flow.dart';
 import '../media/media_repository.dart';
+import '../schedule/schedule_post_tile.dart';
 import '../schedule/schedule_repository.dart';
 import '../social/social_account_repository.dart';
 part 'create_dialogs.dart';
@@ -64,6 +65,7 @@ class _CreateScreenState extends State<CreateScreen> {
   // nggak perlu re-upload gambar yang sama.
   UploadedMedia? _cachedUpload;
   bool _generatingCaption = false;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -122,6 +124,10 @@ class _CreateScreenState extends State<CreateScreen> {
         showDemoMessage(context, 'Pilih setidaknya satu platform.');
         return;
       }
+      if (post.isFromBackend) {
+        await _updateOnBackend(post);
+        return;
+      }
       widget.controller.updatePost(
         post.copyWith(
           caption: _captionController.text.trim(),
@@ -150,6 +156,88 @@ class _CreateScreenState extends State<CreateScreen> {
 
     final publishNow = action == _PublishAction.postNow;
     await _publishToBackend(publishNow: publishNow);
+  }
+
+  // Simpan perubahan jadwal yang sudah ada di server.
+  Future<void> _updateOnBackend(SocialPost post) async {
+    if (_saving) return;
+    if (_platforms.length > 1) {
+      showDemoMessage(
+        context,
+        'Satu jadwal hanya untuk satu platform. Buat jadwal baru untuk platform lain.',
+      );
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final brandId = prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+    if (!mounted || brandId == null || brandId.isEmpty || _saving) return;
+
+    _saving = true;
+    showTopToast(context, message: 'Menyimpan...');
+    final accountRepo = SocialAccountRepository();
+    final scheduleRepo = ScheduleRepository();
+    final mediaRepo = MediaRepository();
+    try {
+      final platform = _platforms.first;
+      String? accountId;
+      if (platform != post.platform) {
+        final accounts = await accountRepo.listForBrand(brandId);
+        final match = accounts
+            .where((a) => a.platform == platform.toLowerCase())
+            .toList();
+        if (match.isEmpty) {
+          throw ApiException(
+            message:
+                'Akun $platform belum terhubung. Hubungkan dulu di Profil → Koneksi.',
+          );
+        }
+        accountId = match.first.id;
+      }
+
+      // Gambar lama dibiarkan kalau user tidak memilih gambar baru.
+      if (_cachedUpload == null && _imageBytes != null && _imageName != null) {
+        _cachedUpload = await mediaRepo.uploadImageWithMeta(
+          brandId: brandId,
+          bytes: _imageBytes!,
+          filename: _imageName!,
+          mimeType: _guessImageMime(_imageName!),
+        );
+      }
+      final caption = _captionController.text.trim();
+      await scheduleRepo.update(
+        post.id,
+        title: _titleFrom(caption),
+        caption: caption,
+        scheduledAt: _scheduledAt,
+        postType: _formatToPostType(_format),
+        socialAccountId: accountId,
+        mediaAssetIds: _cachedUpload == null ? null : [_cachedUpload!.id],
+      );
+      await widget.controller.syncFromBackend();
+      if (!mounted) return;
+      showTopToast(context, message: 'Perubahan jadwal disimpan.');
+      widget.onPostUpdated(_scheduledAt);
+    } catch (error) {
+      if (!mounted) return;
+      showTopToast(
+        context,
+        title: 'Perubahan gagal disimpan',
+        message: error is ApiException ? error.message : '$error',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.red,
+      );
+    } finally {
+      _saving = false;
+      accountRepo.close();
+      scheduleRepo.close();
+      mediaRepo.close();
+    }
+  }
+
+  String _titleFrom(String caption) {
+    if (caption.isEmpty) return 'Postingan dari Flutter';
+    final firstLine = caption.split('\n').first;
+    return firstLine.substring(0, firstLine.length.clamp(0, 120));
   }
 
   // Backend-powered publish: upload media → create schedules → (optional)
@@ -222,12 +310,7 @@ class _CreateScreenState extends State<CreateScreen> {
           : _scheduledAt;
 
       final caption = _captionController.text.trim();
-      final title = caption.isEmpty
-          ? 'Postingan dari Flutter'
-          : caption.split('\n').first.substring(
-              0,
-              caption.split('\n').first.length.clamp(0, 120),
-            );
+      final title = _titleFrom(caption);
 
       for (final acc in targets) {
         final created = await scheduleRepo.create(
@@ -702,11 +785,15 @@ class _CreateScreenState extends State<CreateScreen> {
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: _imageBytes == null
-              ? Image.asset(
-                  'assets/img/Violet orbits artwork.png',
-                  width: 76,
-                  height: 76,
-                  fit: BoxFit.cover,
+              ? SizedBox.square(
+                  dimension: 76,
+                  child: switch (widget.initialPost) {
+                    final post? => postThumbnail(post),
+                    null => Image.asset(
+                      'assets/img/Violet orbits artwork.png',
+                      fit: BoxFit.cover,
+                    ),
+                  },
                 )
               : Image.memory(
                   _imageBytes!,
