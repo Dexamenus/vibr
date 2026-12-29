@@ -1,4 +1,4 @@
-# SociAI
+# Vibr
 
 Flutter prototype for the SociAI mobile designs. The app includes sign in and
 sign up, brand setup, a home dashboard, a monthly/weekly content calendar, an

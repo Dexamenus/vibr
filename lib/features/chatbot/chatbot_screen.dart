@@ -1,13 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
+import 'chat_repository.dart';
 
 const String kChatbotAvatarAsset = 'assets/img/chatbot_avatar.png';
 
@@ -33,9 +33,10 @@ class ChatbotAvatar extends StatelessWidget {
 }
 
 class ChatbotScreen extends StatefulWidget {
-  const ChatbotScreen({super.key, this.controller});
+  const ChatbotScreen({super.key, this.controller, this.repository});
 
   final AppController? controller;
+  final ChatRepository? repository;
 
   @override
   State<ChatbotScreen> createState() => _ChatbotScreenState();
@@ -43,17 +44,22 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   static const _quickPrompts = [
-    'Ide konten hari ini',
-    'Buat caption Instagram',
-    'Tips jadwal posting',
-    'Strategi branding',
+    'Apa itu Vibr?',
+    'Cara menghubungkan Instagram',
+    'Cara menjadwalkan postingan',
+    'Apakah Vibr gratis?',
   ];
 
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
   final List<_ChatMessage> _messages = [];
+  late final ChatRepository _repository = widget.repository ?? ChatRepository();
+  String? _conversationId;
   bool _isReplying = false;
-  Timer? _replyTimer;
+
+  // Naik setiap kali percakapan diganti, supaya balasan yang terlambat datang
+  // tidak masuk ke percakapan lain.
+  int _session = 0;
 
   @override
   void initState() {
@@ -64,7 +70,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   @override
   void dispose() {
-    _replyTimer?.cancel();
+    if (widget.repository == null) _repository.close();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -78,17 +84,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return name;
   }
 
-  String? get _brandIndustry {
-    final industry = widget.controller?.brandIndustry.trim();
-    if (industry == null ||
-        industry.isEmpty ||
-        industry == 'Belum dipilih' ||
-        industry == 'Pilih industri') {
-      return null;
-    }
-    return industry;
-  }
-
   void _seedWelcomeMessage() {
     _messages
       ..clear()
@@ -96,7 +91,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         _ChatMessage(
           id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
           text:
-              'Halo! Aku Asisten AI Vibr ✨\nAda yang bisa kubantu untuk konten $_brandName hari ini? Pilih topik cepat di bawah atau tulis pertanyaanmu.',
+              'Halo! Aku Asisten AI Vibr ✨\nAda yang bisa kubantu soal Vibr untuk $_brandName hari ini? Pilih topik cepat di bawah atau tulis pertanyaanmu.',
           isUser: false,
           timestamp: DateTime.now(),
         ),
@@ -104,15 +99,16 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   }
 
   void _resetChat() {
-    _replyTimer?.cancel();
     setState(() {
+      _session++;
+      _conversationId = null;
       _isReplying = false;
       _seedWelcomeMessage();
     });
     _scrollToBottom();
   }
 
-  void _sendMessage([String? presetText]) {
+  Future<void> _sendMessage([String? presetText]) async {
     final text = (presetText ?? _messageController.text).trim();
     if (text.isEmpty || _isReplying) return;
 
@@ -134,15 +130,19 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     });
     _scrollToBottom();
 
-    _replyTimer?.cancel();
-    _replyTimer = Timer(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      final reply = _generatePreviewReply(text);
+    final session = _session;
+    try {
+      final result = await _repository.send(
+        text,
+        conversationId: _conversationId,
+      );
+      if (!mounted || session != _session) return;
       setState(() {
+        _conversationId = result.conversationId;
         _messages.add(
           _ChatMessage(
             id: 'bot-${DateTime.now().microsecondsSinceEpoch}',
-            text: reply,
+            text: result.reply,
             isUser: false,
             timestamp: DateTime.now(),
           ),
@@ -150,48 +150,63 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         _isReplying = false;
       });
       _scrollToBottom();
-    });
+    } catch (error) {
+      if (!mounted || session != _session) return;
+      // Kembalikan pesan ke kolom input supaya bisa dikirim ulang.
+      setState(() {
+        _messages.removeLast();
+        _isReplying = false;
+      });
+      if (_messageController.text.isEmpty) _messageController.text = text;
+      _showError(error);
+    }
   }
 
-  String _generatePreviewReply(String input) {
-    final lower = input.toLowerCase();
-    final industryText = _brandIndustry != null
-        ? ' di bidang $_brandIndustry'
-        : '';
+  void _showError(Object error) {
+    showTopToast(
+      context,
+      message: error is ApiException
+          ? error.message
+          : 'Asisten AI sedang tidak tersedia.',
+      icon: Icons.error_outline_rounded,
+      iconColor: AppColors.red,
+    );
+  }
 
-    if (lower.contains('caption') || lower.contains('teks')) {
-      return 'Ini draf caption yang bisa kamu pakai untuk $_brandName$industryText:\n\n'
-          '"Mulai hari dengan inspirasi baru bareng $_brandName ✨ Detail kecil yang konsisten selalu membawa hasil besar. Menurutmu, mana favoritmu?"\n\n'
-          'Hashtag saran: #VibrApp #KontenKreatif #StrategiKonten';
+  Future<void> _openHistory() async {
+    final selected = await showModalBottomSheet<ChatConversation>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _HistorySheet(conversations: _repository.conversations()),
+    );
+    if (selected == null || !mounted) return;
+
+    final session = ++_session;
+    setState(() => _isReplying = true);
+    try {
+      final history = await _repository.messages(selected.id);
+      if (!mounted || session != _session) return;
+      setState(() {
+        _conversationId = selected.id;
+        _messages
+          ..clear()
+          ..addAll([
+            for (final item in history)
+              _ChatMessage(
+                id: item.id,
+                text: item.content,
+                isUser: item.isUser,
+                timestamp: item.createdAt,
+              ),
+          ]);
+        _isReplying = false;
+      });
+      _scrollToBottom();
+    } catch (error) {
+      if (!mounted || session != _session) return;
+      setState(() => _isReplying = false);
+      _showError(error);
     }
-
-    if (lower.contains('ide') || lower.contains('konten')) {
-      return '3 ide konten cepat untuk $_brandName$industryText:\n\n'
-          '1. Behind the scenes — tunjukkan proses di balik layar yang autentik.\n'
-          '2. Karosel tips — 3 poin singkat yang mudah disimpan audiens.\n'
-          '3. Polling di Story — ajak pengikut memilih produk atau tema berikutnya.';
-    }
-
-    if (lower.contains('jadwal') || lower.contains('posting')) {
-      return 'Saran jadwal posting umum untuk menjangkau lebih banyak audiens:\n\n'
-          '• Senin–Jumat: 11.30–13.00 atau 18.30–20.30\n'
-          '• Akhir pekan: 09.30–11.00\n\n'
-          'Kamu bisa langsung atur jadwalnya di tab Jadwal pada menu bawah.';
-    }
-
-    if (lower.contains('brand') ||
-        lower.contains('strategi') ||
-        lower.contains('logo')) {
-      return 'Tips memperkuat identitas $_brandName$industryText:\n\n'
-          '• Jaga konsistensi warna & gaya bahasa di setiap postingan.\n'
-          '• Gunakan 3 pilar konten: Edukasi, Inspirasi, dan Interaksi.\n'
-          '• Perbarui profil merekmu kapan saja lewat Profil → Setup Brand.';
-    }
-
-    return 'Terima kasih atas pertanyaannya tentang "$input"!\n\n'
-        'Saat ini chatbot masih berjalan dalam mode tampilan pratinjau. '
-        'Coba tanyakan seputar ide konten, caption Instagram, jadwal posting, '
-        'atau strategi branding untuk $_brandName.';
   }
 
   void _scrollToBottom() {
@@ -254,7 +269,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          t('Siap membantu ide & strategi'),
+                          t('Siap membantu seputar Vibr'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 11,
                             color: colors.onSurfaceVariant,
@@ -270,6 +285,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('chatbot-history'),
+            tooltip: t('Riwayat percakapan'),
+            icon: const Icon(Icons.history_rounded),
+            onPressed: _isReplying ? null : _openHistory,
+          ),
           IconButton(
             key: const ValueKey('chatbot-clear'),
             tooltip: t('Percakapan baru'),
@@ -327,6 +348,63 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HistorySheet extends StatelessWidget {
+  const _HistorySheet({required this.conversations});
+
+  final Future<List<ChatConversation>> conversations;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = (String value) => VibrLocalizations.text(context, value);
+
+    return SafeArea(
+      child: FutureBuilder<List<ChatConversation>>(
+        future: conversations,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const SizedBox(
+              height: 160,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final items = snapshot.data ?? const <ChatConversation>[];
+          if (items.isEmpty) {
+            return SizedBox(
+              height: 160,
+              child: Center(
+                child: Text(
+                  t(
+                    snapshot.hasError
+                        ? 'Riwayat gagal dimuat.'
+                        : 'Belum ada percakapan.',
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            );
+          }
+          return ListView.builder(
+            shrinkWrap: true,
+            itemCount: items.length,
+            itemBuilder: (context, index) => ListTile(
+              title: Text(
+                items[index].title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                DateFormat('dd/MM/yyyy HH:mm').format(items[index].updatedAt),
+              ),
+              onTap: () => Navigator.pop(context, items[index]),
+            ),
+          );
+        },
       ),
     );
   }
