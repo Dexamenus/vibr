@@ -9,6 +9,29 @@ import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 
+const String kChatbotAvatarAsset = 'assets/img/chatbot_avatar.png';
+
+class ChatbotAvatar extends StatelessWidget {
+  const ChatbotAvatar({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Image.asset(
+        kChatbotAvatarAsset,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+      ),
+    );
+  }
+}
+
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key, this.controller});
 
@@ -207,19 +230,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         ),
         title: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.auto_awesome_rounded,
-                color: colors.primary,
-                size: 19,
-              ),
-            ),
+            const ChatbotAvatar(size: 40),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -415,19 +426,9 @@ class _ChatBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isUser) ...[
-            Container(
-              width: 28,
-              height: 28,
-              margin: const EdgeInsets.only(right: 8, bottom: 2),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.auto_awesome_rounded,
-                color: colors.primary,
-                size: 14,
-              ),
+            const Padding(
+              padding: EdgeInsets.only(right: 8, bottom: 2),
+              child: ChatbotAvatar(size: 32),
             ),
           ],
           Flexible(child: bubble),
@@ -507,19 +508,9 @@ class _TypingBubbleState extends State<_TypingBubble>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Container(
-            width: 28,
-            height: 28,
-            margin: const EdgeInsets.only(right: 8, bottom: 2),
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: colors.primary,
-              size: 14,
-            ),
+          const Padding(
+            padding: EdgeInsets.only(right: 8, bottom: 2),
+            child: ChatbotAvatar(size: 32),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

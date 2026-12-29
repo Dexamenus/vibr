@@ -430,17 +430,17 @@ class _ChatbotFloatingButton extends StatelessWidget {
             key: const ValueKey('chatbot-fab'),
             heroTag: 'chatbot-fab',
             onPressed: onPressed,
-            backgroundColor: colors.primary,
-            foregroundColor: colors.onPrimary,
+            backgroundColor: colors.surface,
             elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+            shape: const CircleBorder(),
+            child: const Padding(
+              padding: EdgeInsets.all(2),
+              child: ChatbotAvatar(size: 52),
             ),
-            child: const Icon(Icons.auto_awesome_rounded, size: 24),
           ),
           Positioned(
-            top: -2,
-            right: -2,
+            top: 0,
+            right: 0,
             child: IgnorePointer(
               child: Container(
                 width: 13,
