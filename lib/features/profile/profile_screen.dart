@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/config/app_features.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -383,11 +382,7 @@ class ProfileScreen extends StatelessWidget {
                     context: context,
                     icon: Icons.calendar_today_outlined,
                     title: t('Pustaka'),
-                    value: t(
-                      AppFeatures.removeBackground
-                          ? 'Buat Gambar, Hapus BG, Buat Canva'
-                          : 'Buat Gambar, Canva',
-                    ),
+                    value: t('Buat Gambar, Hapus BG, Buat Canva'),
                     onTap: () {
                       Navigator.push(
                         context,

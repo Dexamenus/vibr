@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../core/config/app_features.dart';
 import '../../core/localization/vibr_localizations.dart';
 
 class AppBottomNavigation extends StatelessWidget {
@@ -73,13 +72,7 @@ class AppBottomNavigation extends StatelessWidget {
                         height: 70,
                         child: Row(
                           children: [
-                            for (final index in [
-                              0,
-                              1,
-                              2,
-                              if (AppFeatures.insights) 3,
-                              4,
-                            ])
+                            for (final index in [0, 1, 2, 3, 4])
                               Expanded(
                                 child: _BottomNavigationDestination(
                                   label: labels[index],

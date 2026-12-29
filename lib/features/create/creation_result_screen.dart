@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/creation_header.dart';
 import '../../shared/widgets/generated_artwork.dart';
 import '../../shared/widgets/top_toast.dart';
+import '../ai_images/ai_image_repository.dart';
 import '../auth/auth_flow.dart';
 import '../generator/design_job.dart';
 import '../generator/generator_repository.dart';
@@ -22,17 +23,20 @@ import 'web_platform.dart';
 
 enum _GenerationStatus { loading, ready, failed }
 
-// Layar hasil. Call POST /api/generator → polling GET /api/generator/:id →
-// render thumbnail dari Canva ketika status 'completed'.
+// Layar hasil untuk dua mode:
+// - ai: gambar dibuat server (Gemini) dan otomatis masuk Pustaka, tanpa Canva.
+// - canva: desain dibuat di akun Canva pengguna yang sudah terhubung.
 class CreationResultScreen extends StatefulWidget {
   const CreationResultScreen({
     super.key,
     required this.controller,
     this.mode = CreationMode.ai,
+    this.aiRepository,
   });
 
   final CreationFormController controller;
   final CreationMode mode;
+  final AiImageRepository? aiRepository;
 
   @override
   State<CreationResultScreen> createState() => _CreationResultScreenState();
@@ -41,11 +45,15 @@ class CreationResultScreen extends StatefulWidget {
 class _CreationResultScreenState extends State<CreationResultScreen> {
   _GenerationStatus _status = _GenerationStatus.loading;
   final _repo = GeneratorRepository();
+  late final _aiRepo = widget.aiRepository ?? AiImageRepository();
   DesignJob? _job;
+  AiImage? _aiImage;
   String? _errorMessage;
   bool _downloading = false;
   bool _savingToLibrary = false;
   int _artworkSeed = 0;
+
+  bool get _isAi => widget.mode == CreationMode.ai;
 
   CreationFormController get _form => widget.controller;
   late String _appliedRatio = _form.ratio;
@@ -59,6 +67,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
   @override
   void dispose() {
     _repo.close();
+    if (_isAi) _aiRepo.close();
     super.dispose();
   }
 
@@ -68,10 +77,32 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
       _status = _GenerationStatus.loading;
       _errorMessage = null;
       _job = null;
+      _aiImage = null;
       _artworkSeed++;
     });
 
     try {
+      if (_isAi) {
+        final image = await _aiRepo.generate(
+          prompt: _form.promptController.text.trim(),
+          style: mapStyleToBackend(_form.style).toLowerCase(),
+          tone: mapToneToBackend(_form.tone),
+          aspectRatio: _form.ratio,
+          reference: _form.references.firstOrNull,
+        );
+        if (!mounted) return;
+        setState(() {
+          _aiImage = image;
+          _status = _GenerationStatus.ready;
+        });
+        showTopToast(
+          context,
+          title: 'Gambarmu sudah jadi lho!',
+          message: 'Gambar juga sudah tersimpan di Pustaka.',
+        );
+        return;
+      }
+
       // Step 1: submit job.
       final created = await _repo.generate(
         prompt: _form.promptController.text.trim(),
@@ -112,7 +143,9 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
     setState(() {
       _job = job;
       _status = job.isDone ? _GenerationStatus.ready : _GenerationStatus.failed;
-      _errorMessage = job.isFailed ? (job.failureReason ?? 'Generate gagal.') : null;
+      _errorMessage = job.isFailed
+          ? (job.failureReason ?? 'Generate gagal.')
+          : null;
     });
     if (job.isDone) {
       showTopToast(context, message: 'Gambarmu sudah jadi lho!');
@@ -157,12 +190,15 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
 
   Future<void> _download() async {
     final job = _job;
-    if (job == null || !job.isDone) return;
+    final image = _aiImage;
+    if (image == null && (job == null || !job.isDone)) return;
     setState(() => _downloading = true);
     try {
-      final bytes = await _repo.exportPng(job.jobId);
+      final bytes = image != null
+          ? await _aiRepo.download(image.url)
+          : await _repo.exportPng(job!.jobId);
       if (!mounted) return;
-      final saved = await savePng(bytes, 'vibr-${job.jobId}.png');
+      final saved = await savePng(bytes, 'vibr-${image?.id ?? job!.jobId}.png');
       if (!saved || !mounted) return;
       showTopToast(
         context,
@@ -203,8 +239,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
     setState(() => _savingToLibrary = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final brandId =
-          prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+      final brandId = prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
       if (brandId == null || brandId.isEmpty) {
         if (mounted) {
           showTopToast(
@@ -257,7 +292,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
   Widget build(BuildContext context) {
     final ready = _status == _GenerationStatus.ready;
     final failed = _status == _GenerationStatus.failed;
-    final thumbUrl = _job?.firstThumbnailUrl;
+    final thumbUrl = _aiImage?.url ?? _job?.firstThumbnailUrl;
 
     return Scaffold(
       body: SafeArea(
@@ -278,14 +313,14 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                             'Hasil Karyamu',
                           ),
                           onBack: () => Navigator.of(context).maybePop(),
-                          onClose: () => Navigator.of(context)
-                              .popUntil((route) => route.isFirst),
+                          onClose: () =>
+                              Navigator.of(context)
+                                  .popUntil((route) => route.isFirst),
                         ),
                         const SizedBox(height: 30),
                         Center(
                           child: ConstrainedBox(
-                            constraints:
-                                const BoxConstraints(maxHeight: 420),
+                            constraints: const BoxConstraints(maxHeight: 420),
                             child: AspectRatio(
                               aspectRatio: _aspect,
                               child: AnimatedSwitcher(
@@ -322,7 +357,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                           const SizedBox(height: 40),
                           CreationForm(
                             controller: _form,
-                            showModel: widget.mode.showsModel,
+                            showReference: widget.mode.showsReference,
                           ),
                         ],
                       ],
@@ -333,7 +368,8 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                   child: Column(
                     children: [
-                      if (ready)
+                      // Gambar AI sudah otomatis tersimpan di Pustaka.
+                      if (ready && !_isAi)
                         SizedBox(
                           width: double.infinity,
                           child: _BottomButton(
@@ -346,7 +382,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                                 : null,
                           ),
                         ),
-                      if (ready) const SizedBox(height: 8),
+                      if (ready && !_isAi) const SizedBox(height: 8),
                       Row(
                         children: [
                           Expanded(
@@ -361,7 +397,9 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                             child: _BottomButton(
                               label: _downloading ? 'Mengunduh...' : 'Download',
                               primary: false,
-                              onPressed: (ready && !_downloading) ? _download : null,
+                              onPressed: (ready && !_downloading)
+                                  ? _download
+                                  : null,
                             ),
                           ),
                         ],
@@ -391,8 +429,11 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
           border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
         ),
         child: Center(
-          child: Icon(Icons.error_outline_rounded,
-              color: AppColors.red, size: 36),
+          child: Icon(
+            Icons.error_outline_rounded,
+            color: AppColors.red,
+            size: 36,
+          ),
         ),
       );
     }
@@ -402,10 +443,11 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         borderRadius: BorderRadius.circular(18),
         child: Image.network(
           thumbUrl,
-          fit: BoxFit.cover,
+          // Ukuran gambar AI bisa sedikit beda dari rasio pilihan: jangan dipotong.
+          fit: _isAi ? BoxFit.contain : BoxFit.cover,
           loadingBuilder: (context, child, progress) {
             if (progress == null) return child;
-            return const _LoadingPreview();
+            return _LoadingPreview(isAi: _isAi);
           },
           errorBuilder: (context, error, stack) => LayoutBuilder(
             builder: (context, constraints) => GeneratedArtwork(
@@ -416,7 +458,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         ),
       );
     }
-    return const _LoadingPreview();
+    return _LoadingPreview(isAi: _isAi);
   }
 }
 
@@ -469,13 +511,16 @@ class _CanvaEditButton extends StatelessWidget {
 }
 
 class _LoadingPreview extends StatelessWidget {
-  const _LoadingPreview();
+  const _LoadingPreview({required this.isAi});
+
+  final bool isAi;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Center(
@@ -485,8 +530,11 @@ class _LoadingPreview extends StatelessWidget {
             CircularProgressIndicator(color: AppColors.accent),
             const SizedBox(height: 14),
             Text(
-              VibrLocalizations.text(context, 'Lagi bikin desainmu...'),
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              VibrLocalizations.text(
+                context,
+                isAi ? 'Lagi bikin gambarmu...' : 'Lagi bikin desainmu...',
+              ),
+              style: TextStyle(fontSize: 12, color: colors.onSurface),
             ),
           ],
         ),
@@ -514,13 +562,13 @@ class _BottomButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor:
-              primary ? colors.primary : colors.surfaceContainerHighest,
+          backgroundColor: primary
+              ? colors.primary
+              : colors.surfaceContainerHighest,
           foregroundColor: primary ? colors.onPrimary : colors.onSurface,
           disabledBackgroundColor: colors.surfaceContainerHighest,
           disabledForegroundColor: colors.onSurfaceVariant,
-          textStyle:
-              const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -530,4 +578,3 @@ class _BottomButton extends StatelessWidget {
     );
   }
 }
-

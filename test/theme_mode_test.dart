@@ -149,7 +149,7 @@ void main() {
     await tester.pump();
 
     expect(
-      tester.widget<Text>(find.text('Lagi mewujudkan idemu...')).style?.color,
+      tester.widget<Text>(find.text('Lagi bikin gambarmu...')).style?.color,
       theme.colorScheme.onSurface,
     );
     await tester.pumpWidget(const SizedBox.shrink());

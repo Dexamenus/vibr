@@ -1,5 +1,4 @@
 abstract final class CreateOptions {
-  static const models = ['FLUX Schnell', 'SDXL', 'Pollinations'];
   static const styles = ['Realistis', 'Ilustrasi', 'Minimalis', 'Cerah'];
   static const tones = ['Profesional', 'Santai', 'Ceria'];
   static const rotations = ['Potret', 'Lanskap'];

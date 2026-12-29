@@ -1,17 +1,20 @@
-import 'dart:async';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/network/api_exception.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
+import '../ai_images/ai_image_repository.dart';
+import '../create/web_platform.dart';
 
 enum _RemovalStage { upload, processing, result }
 
 class RemoveBackgroundScreen extends StatefulWidget {
-  const RemoveBackgroundScreen({super.key});
+  const RemoveBackgroundScreen({super.key, this.repository});
+
+  final AiImageRepository? repository;
 
   @override
   State<RemoveBackgroundScreen> createState() => _RemoveBackgroundScreenState();
@@ -22,11 +25,13 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
   String? _imageName;
   _RemovalStage _stage = _RemovalStage.upload;
   bool _isPickingImage = false;
-  Timer? _processingTimer;
+  late final _repo = widget.repository ?? AiImageRepository();
+  Uint8List? _resultBytes;
+  bool _saving = false;
 
   @override
   void dispose() {
-    _processingTimer?.cancel();
+    _repo.close();
     super.dispose();
   }
 
@@ -65,19 +70,69 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
     }
   }
 
-  void _startRemoval() {
-    if (_imageBytes == null) return;
+  Future<void> _startRemoval() async {
+    final bytes = _imageBytes;
+    if (bytes == null) return;
     setState(() => _stage = _RemovalStage.processing);
-    _processingTimer?.cancel();
-    _processingTimer = Timer(const Duration(milliseconds: 1500), () {
-      if (mounted) setState(() => _stage = _RemovalStage.result);
-    });
+    try {
+      final name = _imageName ?? 'gambar.jpg';
+      final image = await _repo.removeBackground(
+        bytes: bytes,
+        filename: name,
+        mimeType: switch (name.split('.').last.toLowerCase()) {
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          _ => 'image/jpeg',
+        },
+      );
+      final result = await _repo.download(image.url);
+      if (!mounted) return;
+      setState(() {
+        _resultBytes = result;
+        _stage = _RemovalStage.result;
+      });
+    } on ApiException catch (error) {
+      _failRemoval(error.message);
+    } catch (_) {
+      _failRemoval('Latar gagal dihapus. Coba lagi.');
+    }
+  }
+
+  // Gambar pilihan tetap ada supaya bisa langsung dicoba lagi.
+  void _failRemoval(String message) {
+    if (!mounted) return;
+    setState(() => _stage = _RemovalStage.upload);
+    showTopToast(
+      context,
+      title: 'Hapus BG gagal',
+      message: message,
+      icon: Icons.error_outline_rounded,
+      iconColor: AppColors.red,
+    );
+  }
+
+  Future<void> _download() async {
+    final bytes = _resultBytes;
+    if (bytes == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      final base = (_imageName ?? 'gambar').replaceFirst(
+        RegExp(r'\.[^.]+$'),
+        '',
+      );
+      final saved = await savePng(bytes, '$base-nobg.png');
+      if (saved && mounted) _showMessage('Gambar berhasil disimpan.');
+    } catch (_) {
+      if (mounted) _showMessage('Gambar gagal disimpan. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   void _reset() {
-    _processingTimer?.cancel();
     setState(() {
       _imageBytes = null;
+      _resultBytes = null;
       _imageName = null;
       _stage = _RemovalStage.upload;
     });
@@ -150,7 +205,7 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
                   ),
                   _RemovalStage.result => _ResultStage(
                     key: const ValueKey('remove-bg-result-stage'),
-                    imageBytes: _imageBytes!,
+                    imageBytes: _resultBytes!,
                     onChooseAnother: _reset,
                   ),
                 },
@@ -160,9 +215,7 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
               stage: _stage,
               hasImage: _imageBytes != null,
               onStart: _startRemoval,
-              onDownload: () => _showMessage(
-                'Pengunduhan tersedia setelah penghapus latar otomatis terhubung.',
-              ),
+              onDownload: _saving ? null : _download,
             ),
           ],
         ),
@@ -389,7 +442,7 @@ class _ProcessingStage extends StatelessWidget {
               Text(
                 VibrLocalizations.text(
                   context,
-                  'Pratinjau demo · pemrosesan otomatis belum aktif',
+                  'Biasanya butuh kurang dari satu menit.',
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -455,7 +508,7 @@ class _ResultStage extends StatelessWidget {
                 child: Text(
                   VibrLocalizations.text(
                     context,
-                    'Ini pratinjau antarmuka. Gambar belum diproses dan latarnya belum dihapus.',
+                    'Latar sudah dihapus dan gambar tersimpan di Pustaka. Periksa lagi detailnya, karena hasil AI bisa sedikit berbeda dari foto asli.',
                   ),
                   style: TextStyle(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -502,7 +555,7 @@ class _BottomAction extends StatelessWidget {
   final _RemovalStage stage;
   final bool hasImage;
   final VoidCallback onStart;
-  final VoidCallback onDownload;
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context) {

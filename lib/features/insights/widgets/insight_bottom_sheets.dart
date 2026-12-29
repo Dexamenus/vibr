@@ -111,7 +111,9 @@ Widget optionPill({
 
 class AnalyticsFilterSheet extends StatefulWidget {
   final int initialDays;
-  final String initialPlatform;
+
+  /// null = semua platform.
+  final String? initialPlatform;
 
   const AnalyticsFilterSheet({
     super.key,
@@ -125,9 +127,9 @@ class AnalyticsFilterSheet extends StatefulWidget {
 
 class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
   late int _days = widget.initialDays;
-  late String _platform = widget.initialPlatform;
+  late String? _platform = widget.initialPlatform;
   static const _periods = [7, 14, 30, 60, 90];
-  static const _platformOptions = ['Instagram', 'Facebook'];
+  static const _platformOptions = [null, 'Instagram', 'Facebook', 'Threads'];
 
   @override
   Widget build(BuildContext context) {
@@ -183,24 +185,18 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
               style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: _platformOptions
-                  .map(
-                    (platform) => Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: platform == 'Instagram' ? 8 : 0,
-                        ),
-                        child: optionPill(
-                          context: context,
-                          label: platform,
-                          selected: _platform == platform,
-                          onTap: () => setState(() => _platform = platform),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final platform in _platformOptions)
+                  optionPill(
+                    context: context,
+                    label: platform ?? VibrLocalizations.text(context, 'Semua'),
+                    selected: _platform == platform,
+                    onTap: () => setState(() => _platform = platform),
+                  ),
+              ],
             ),
             const SizedBox(height: 24),
             Divider(color: theme.dividerColor),
@@ -213,7 +209,7 @@ class _AnalyticsFilterSheetState extends State<AnalyticsFilterSheet> {
                     child: OutlinedButton(
                       onPressed: () => setState(() {
                         _days = 7;
-                        _platform = 'Instagram';
+                        _platform = null;
                       }),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.onSurface,
@@ -302,7 +298,7 @@ class _CommentPlatformSheetState extends State<CommentPlatformSheet> {
               ),
             ),
             const SizedBox(height: 20),
-            for (final platform in ['All', 'Instagram', 'Facebook'])
+            for (final platform in ['All', 'Instagram', 'Facebook', 'Threads'])
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: optionPill(

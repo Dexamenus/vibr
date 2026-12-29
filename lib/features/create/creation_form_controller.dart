@@ -6,7 +6,7 @@ import 'create_options.dart';
 
 /// State of the create form, shared by the Create and Your creation screens.
 class CreationFormController extends ChangeNotifier {
-  static const maxReferences = 4;
+  static const maxReferences = 1;
 
   CreationFormController() {
     // Clear the error as soon as the user starts typing a prompt.
@@ -21,13 +21,11 @@ class CreationFormController extends ChangeNotifier {
   final List<Uint8List> _references = [];
   String? _promptError;
 
-  String _model = CreateOptions.models.first;
   String _style = CreateOptions.defaultStyle;
   String _tone = CreateOptions.defaultTone;
   String _rotation = CreateOptions.defaultRotation;
   String _ratio = CreateOptions.defaultRatio;
 
-  String get model => _model;
   String get style => _style;
   String get tone => _tone;
   String get rotation => _rotation;
@@ -35,7 +33,6 @@ class CreationFormController extends ChangeNotifier {
   List<Uint8List> get references => List.unmodifiable(_references);
   String? get promptError => _promptError;
 
-  set model(String value) => _update(() => _model = value);
   set style(String value) => _update(() => _style = value);
   set tone(String value) => _update(() => _tone = value);
   set ratio(String value) => _update(() => _ratio = value);

@@ -23,6 +23,12 @@ Future<void> _finishFirstLaunch(WidgetTester tester) async {
   }
 }
 
+// Tanpa server, layar Wawasan bisa menampilkan loading yang tak pernah diam.
+Future<void> _settleInsights(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
 Future<void> _tapProfileMenuItem(WidgetTester tester, String label) async {
   await tester.tap(find.byIcon(Icons.person_outline_rounded));
   await tester.pumpAndSettle();
@@ -442,42 +448,26 @@ void main() {
     );
   });
 
-  testWidgets('home engagement and comment cards open matching insight tabs', (
+  testWidgets('home comment card opens the comments insight tab', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const VibrApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tingkat engagement'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kinerja konten'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Postingan dengan engagement tertinggi'),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Kampanye warna cerah'), findsOneWidget);
-
-    await tester.tap(find.text('Beranda').last);
-    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Komentar baru'));
     await tester.tap(find.text('Komentar baru'));
-    await tester.pumpAndSettle();
-    expect(find.text('Komentar Hari Ini'), findsOneWidget);
+    await _settleInsights(tester);
+    expect(find.text('Wawasan'), findsWidgets);
+    expect(find.text('Kinerja konten'), findsNothing);
 
-    await tester.tap(find.text('Beranda').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Tingkat engagement'));
-    await tester.tap(find.text('Tingkat engagement'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ringkasan'));
+    await _settleInsights(tester);
     expect(find.text('Kinerja konten'), findsOneWidget);
   });
 
   testWidgets('Remove background tool opens its upload screen', (
     WidgetTester tester,
   ) async {
-    // Pintasan di Beranda disembunyikan (AppFeatures.removeBackground).
     await tester.pumpWidget(
       const MaterialApp(
         locale: Locale('id', 'ID'),
@@ -535,8 +525,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jadwal Baru'), findsOneWidget);
 
-    // Wawasan disembunyikan selama masih memakai data contoh.
-    expect(find.text('Wawasan'), findsNothing);
+    expect(find.text('Wawasan'), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();

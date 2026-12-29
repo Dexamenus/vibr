@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
-import 'insights_models.dart';
+import 'insights_controller.dart';
+import 'insights_repository.dart';
 import 'widgets/custom_tab_bar.dart';
 import 'tabs/overview_tab.dart';
 import 'tabs/comments_tab.dart';
@@ -12,12 +13,15 @@ enum InsightsTab { overview, comments }
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({
     super.key,
-    this.initialComments,
+    this.active = true,
+    this.repository,
     this.initialTab = InsightsTab.overview,
     this.onTabChanged,
   });
 
-  final List<InsightsComment>? initialComments;
+  /// false = tab belum dibuka, jadi data belum dimuat.
+  final bool active;
+  final InsightsRepository? repository;
   final InsightsTab initialTab;
   final ValueChanged<InsightsTab>? onTabChanged;
 
@@ -27,6 +31,19 @@ class InsightsScreen extends StatefulWidget {
 
 class _InsightsScreenState extends State<InsightsScreen> {
   late InsightsTab _tab = widget.initialTab;
+  late final _controller = InsightsController(repository: widget.repository);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _controller.refresh();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant InsightsScreen oldWidget) {
@@ -34,10 +51,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
     if (oldWidget.initialTab != widget.initialTab) {
       _tab = widget.initialTab;
     }
+    // Setelah frame ini, karena refresh() langsung memberi tahu listener.
+    if (widget.active && !oldWidget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.refresh();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Selama tab lain dibuka, animasi loading di sini berhenti (hemat baterai).
+    return TickerMode(enabled: widget.active, child: _buildScaffold(context));
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -83,9 +111,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ),
         const SizedBox(height: 16),
         Expanded(
-          child: _tab == InsightsTab.overview
-              ? const OverviewTab()
-              : CommentsTab(initialComments: widget.initialComments),
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => _tab == InsightsTab.overview
+                ? OverviewTab(controller: _controller)
+                : CommentsTab(controller: _controller),
+          ),
         ),
       ],
     );

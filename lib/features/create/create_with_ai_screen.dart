@@ -70,10 +70,10 @@ class _CreateWithAiScreenState extends State<CreateWithAiScreen> {
                         ),
                         const SizedBox(height: 14),
                         const SizedBox(height: 22),
-                        // Form bersama (prompt, pilihan, referensi). showModel false untuk mode Canva.
+                        // Form bersama (prompt, pilihan, referensi). Referensi hanya untuk mode AI.
                         CreationForm(
                           controller: _form,
-                          showModel: widget.mode.showsModel,
+                          showReference: widget.mode.showsReference,
                         ),
                       ],
                     ),

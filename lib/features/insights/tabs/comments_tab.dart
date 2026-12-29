@@ -1,33 +1,31 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/vibr_localizations.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/section_heading.dart';
 import '../../../shared/widgets/selectable_pill.dart';
-import '../insights_demo_data.dart';
+import '../../../shared/widgets/social_platform_icon.dart';
+import '../../../shared/widgets/top_toast.dart';
+import '../insights_controller.dart';
 import '../insights_models.dart';
 import '../widgets/insight_bottom_sheets.dart';
+import '../widgets/insights_status.dart';
 
 class CommentsTab extends StatefulWidget {
-  final List<InsightsComment>? initialComments;
-  const CommentsTab({super.key, this.initialComments});
+  final InsightsController controller;
+  const CommentsTab({super.key, required this.controller});
 
   @override
   State<CommentsTab> createState() => _CommentsTabState();
 }
 
 class _CommentsTabState extends State<CommentsTab> {
-  late List<InsightsComment> _comments;
-  final Map<String, String> _replies = {};
+  List<InsightsComment> get _comments => widget.controller.comments ?? const [];
+  final _busy = <String>{};
   String? _commentPlatform;
   String _commentFilter = 'All';
-
-  @override
-  void initState() {
-    super.initState();
-    _comments = [...(widget.initialComments ?? InsightsDemoData.comments)];
-  }
 
   Future<void> _showCommentFilter() async {
     final platform = await showModalBottomSheet<String?>(
@@ -45,15 +43,34 @@ class _CommentsTabState extends State<CommentsTab> {
     }
   }
 
-  void _toggleResolved(InsightsComment comment) {
-    setState(() {
-      final index = _comments.indexWhere((item) => item.id == comment.id);
-      _comments[index] = comment.copyWith(isResolved: !comment.isResolved);
-    });
+  // Menjalankan aksi ke server; selama itu tombol komentar tersebut nonaktif.
+  Future<bool> _run(String id, Future<void> Function() action) async {
+    if (!_busy.add(id)) return false;
+    setState(() {});
+    String? failure;
+    try {
+      await action();
+    } on ApiException catch (error) {
+      failure = error.message;
+    } catch (_) {
+      failure = 'Terjadi kendala. Coba lagi.';
+    }
+    if (!mounted) return false;
+    setState(() => _busy.remove(id));
+    if (failure != null) {
+      showTopToast(
+        context,
+        title: 'Gagal',
+        message: failure,
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.red,
+      );
+    }
+    return failure == null;
   }
 
   Future<void> _showReplyDialog(InsightsComment comment) async {
-    final controller = TextEditingController();
+    var draft = '';
     final reply = await showDialog<String>(
       context: context,
       builder: (context) {
@@ -89,27 +106,22 @@ class _CommentsTabState extends State<CommentsTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          VibrLocalizations.text(
-                            context,
-                            'Postingan asal · Instagram',
-                          ),
+                          '${VibrLocalizations.text(context, 'Postingan asal')}'
+                          ' · ${comment.platform}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 12,
                           ),
                         ),
                         const SizedBox(height: 5),
-                        Text(
-                          VibrLocalizations.text(context, comment.postTitle),
-                        ),
+                        Text(comment.postTitle),
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
                   TextField(
-                    controller: controller,
                     maxLines: 3,
                     minLines: 3,
-                    onChanged: (_) => setDialogState(() {}),
+                    onChanged: (value) => setDialogState(() => draft = value),
                     style: theme.textTheme.bodyLarge,
                     decoration: InputDecoration(
                       hintText: VibrLocalizations.text(
@@ -135,9 +147,9 @@ class _CommentsTabState extends State<CommentsTab> {
                 child: PrimaryButton(
                   label: VibrLocalizations.text(context, 'Send reply'),
                   icon: Icons.send_rounded,
-                  onPressed: controller.text.trim().isEmpty
+                  onPressed: draft.trim().isEmpty
                       ? null
-                      : () => Navigator.pop(context, controller.text.trim()),
+                      : () => Navigator.pop(context, draft.trim()),
                 ),
               ),
             ],
@@ -145,16 +157,13 @@ class _CommentsTabState extends State<CommentsTab> {
         );
       },
     );
-    controller.dispose();
-    if (reply != null && mounted) {
-      setState(() => _replies[comment.id] = reply);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            VibrLocalizations.text(context, 'Reply sent in demo mode'),
-          ),
-        ),
-      );
+    if (reply == null || !mounted) return;
+    final sent = await _run(
+      comment.id,
+      () => widget.controller.reply(comment, reply),
+    );
+    if (sent && mounted) {
+      showTopToast(context, message: 'Balasan terkirim.');
     }
   }
 
@@ -185,66 +194,82 @@ class _CommentsTabState extends State<CommentsTab> {
         )
         .length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      children: [
-        SectionHeading(
-          title: VibrLocalizations.text(context, 'Komentar Hari Ini'),
-          padding: const EdgeInsets.only(bottom: 16),
-          trailing: FilterButton(onTap: _showCommentFilter),
-        ),
-        Wrap(
-          spacing: 7,
-          runSpacing: 0,
-          children: [
-            _CommentFilterChip(
-              label: VibrLocalizations.text(context, 'Semua'),
-              count: count,
-              selected: _commentFilter == 'All',
-              onTap: () => setState(() => _commentFilter = 'All'),
-            ),
-            _CommentFilterChip(
-              label: VibrLocalizations.text(context, 'Positif'),
-              count: _countFor(InsightsSentiment.positive),
-              selected: _commentFilter == 'Positive',
-              onTap: () => setState(() => _commentFilter = 'Positive'),
-            ),
-            _CommentFilterChip(
-              label: VibrLocalizations.text(context, 'Pertanyaan'),
-              count: _countFor(InsightsSentiment.question),
-              selected: _commentFilter == 'Questions',
-              onTap: () => setState(() => _commentFilter = 'Questions'),
-            ),
-            _CommentFilterChip(
-              label: VibrLocalizations.text(context, 'Negatif'),
-              count: _countFor(InsightsSentiment.negative),
-              selected: _commentFilter == 'Negative',
-              onTap: () => setState(() => _commentFilter = 'Negative'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (visibleComments.isEmpty)
-          const _EmptyComments()
-        else ...[
+    return RefreshIndicator(
+      onRefresh: widget.controller.refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 110),
+        children: [
           SectionHeading(
-            title: VibrLocalizations.text(context, 'Komentar terbaru'),
-            actionLabel:
-                '${VibrLocalizations.text(context, 'Menampilkan')} ${visibleComments.length < 3 ? visibleComments.length : 3} ${VibrLocalizations.text(context, 'dari')} $count',
-            padding: const EdgeInsets.only(top: 2, bottom: 10),
+            title: VibrLocalizations.text(context, 'Komentar'),
+            padding: const EdgeInsets.only(bottom: 16),
+            trailing: FilterButton(onTap: _showCommentFilter),
           ),
-          for (final comment in visibleComments.take(3))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _CommentCard(
-                comment: comment,
-                reply: _replies[comment.id],
-                onToggleResolved: () => _toggleResolved(comment),
-                onReply: () => _showReplyDialog(comment),
+          Wrap(
+            spacing: 7,
+            runSpacing: 0,
+            children: [
+              _CommentFilterChip(
+                label: VibrLocalizations.text(context, 'Semua'),
+                count: count,
+                selected: _commentFilter == 'All',
+                onTap: () => setState(() => _commentFilter = 'All'),
               ),
+              _CommentFilterChip(
+                label: VibrLocalizations.text(context, 'Positif'),
+                count: _countFor(InsightsSentiment.positive),
+                selected: _commentFilter == 'Positive',
+                onTap: () => setState(() => _commentFilter = 'Positive'),
+              ),
+              _CommentFilterChip(
+                label: VibrLocalizations.text(context, 'Pertanyaan'),
+                count: _countFor(InsightsSentiment.question),
+                selected: _commentFilter == 'Questions',
+                onTap: () => setState(() => _commentFilter = 'Questions'),
+              ),
+              _CommentFilterChip(
+                label: VibrLocalizations.text(context, 'Negatif'),
+                count: _countFor(InsightsSentiment.negative),
+                selected: _commentFilter == 'Negative',
+                onTap: () => setState(() => _commentFilter = 'Negative'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (widget.controller.comments == null)
+            InsightsPlaceholder(controller: widget.controller)
+          else if (visibleComments.isEmpty)
+            const InsightsMessage(
+              icon: Icons.chat_bubble_outline_rounded,
+              title: 'Belum ada komentar',
+              message: 'Komentar baru akan muncul di sini.',
+            )
+          else ...[
+            SectionHeading(
+              title: VibrLocalizations.text(context, 'Komentar terbaru'),
+              actionLabel:
+                  '${VibrLocalizations.text(context, 'Menampilkan')} ${visibleComments.length} ${VibrLocalizations.text(context, 'dari')} $count',
+              padding: const EdgeInsets.only(top: 2, bottom: 10),
             ),
+            for (final comment in visibleComments)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _CommentCard(
+                  comment: comment,
+                  onToggleResolved: _busy.contains(comment.id)
+                      ? null
+                      : () => _run(
+                          comment.id,
+                          () => widget.controller.toggleResolved(comment),
+                        ),
+                  onReply: _busy.contains(comment.id)
+                      ? null
+                      : () => _showReplyDialog(comment),
+                ),
+              ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -273,63 +298,28 @@ class _CommentFilterChip extends StatelessWidget {
   }
 }
 
-class _EmptyComments extends StatelessWidget {
-  const _EmptyComments();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: Theme.of(context).dividerColor),
-        borderRadius: BorderRadius.circular(17),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.chat_bubble_outline_rounded,
-            color: AppColors.accent,
-            size: 30,
-          ),
-          SizedBox(height: 12),
-          Text(
-            VibrLocalizations.text(context, 'Semua komentar sudah diperiksa'),
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          SizedBox(height: 5),
-          Text(
-            VibrLocalizations.text(
-              context,
-              'Komentar baru akan muncul di sini.',
-            ),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CommentCard extends StatelessWidget {
   final InsightsComment comment;
-  final String? reply;
-  final VoidCallback onToggleResolved;
-  final VoidCallback onReply;
+  final VoidCallback? onToggleResolved;
+  final VoidCallback? onReply;
 
   const _CommentCard({
     required this.comment,
-    this.reply,
     required this.onToggleResolved,
     required this.onReply,
   });
 
+  String _timeLabel(BuildContext context) {
+    String t(String value) => VibrLocalizations.text(context, value);
+    final age = DateTime.now().difference(comment.commentedAt);
+    if (age.inMinutes < 1) return t('Baru saja');
+    if (age.inHours < 1) return '${age.inMinutes} ${t('menit')}';
+    if (age.inDays < 1) return '${age.inHours} ${t('jam')}';
+    return '${age.inDays} ${t('hari')}';
+  }
+
   Widget _tag(BuildContext context, String label, Color color) {
-    final background = label.startsWith('AI')
-        ? AppColors.accentSoft
-        : color.withValues(alpha: 0.12);
+    final background = color.withValues(alpha: 0.12);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background,
@@ -348,6 +338,7 @@ class _CommentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reply = comment.reply;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
       decoration: BoxDecoration(
@@ -362,15 +353,11 @@ class _CommentCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundColor: comment.initials == 'AS'
-                    ? theme.colorScheme.errorContainer
-                    : theme.colorScheme.surfaceContainerHighest,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
                 child: Text(
                   comment.initials,
                   style: TextStyle(
-                    color: comment.initials == 'AS'
-                        ? theme.colorScheme.onErrorContainer
-                        : theme.colorScheme.onSurface,
+                    color: theme.colorScheme.onSurface,
                     fontSize: 10,
                   ),
                 ),
@@ -389,16 +376,13 @@ class _CommentCard extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        Icon(
-                          comment.platform == 'Instagram'
-                              ? Icons.camera_alt_outlined
-                              : Icons.facebook_rounded,
+                        SocialPlatformIcon(
+                          platform: comment.platform,
                           size: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 3),
                         Text(
-                          VibrLocalizations.text(context, comment.platform),
+                          comment.platform,
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 11,
@@ -409,21 +393,15 @@ class _CommentCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.camera_alt_outlined,
-                size: 13,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 4),
               Text(
-                VibrLocalizations.text(context, comment.timeLabel),
+                _timeLabel(context),
                 style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            VibrLocalizations.text(context, comment.message),
+            comment.message,
             style: const TextStyle(fontSize: 14, height: 1.55),
           ),
           const SizedBox(height: 8),

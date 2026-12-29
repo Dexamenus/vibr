@@ -2,6 +2,49 @@ import 'package:flutter/widgets.dart';
 
 abstract final class VibrLocalizations {
   static const _english = <String, String>{
+    'Lagi bikin gambarmu...': 'Creating your image...',
+    'menit': 'min',
+    'jam': 'h',
+    'Baru saja': 'Just now',
+    'Belum dianalisis': 'Not analyzed yet',
+    'Postingan asal': 'Original post',
+    'postingan': 'posts',
+    'Perlu dibalas': 'Needs reply',
+    'Belum ada komentar': 'No comments yet',
+    'Balasan terkirim.': 'Reply sent.',
+    'Terjadi kendala. Coba lagi.': 'Something went wrong. Please try again.',
+    'Gagal': 'Failed',
+    'Generate gagal': 'Image creation failed',
+    'Belum ada postingan': 'No posts yet',
+    'Statistik muncul setelah ada postingan yang tayang dalam periode ini.':
+        'Statistics appear once a post has been published in this period.',
+    'Mengambil data terbaru...': 'Fetching the latest data...',
+    'Statistik belum tersedia': 'Statistics not available yet',
+    'Data dari platform biasanya baru muncul beberapa saat setelah postingan tayang.':
+        'Platform data usually appears a while after a post is published.',
+    'Total sampai tanggal tersebut': 'Total up to that date',
+    'Wawasan belum bisa dimuat': 'Insights could not be loaded',
+    'Wawasan belum bisa dimuat.': 'Insights could not be loaded.',
+    'Izin membaca statistik atau komentar belum diberikan.':
+        'Permission to read statistics or comments has not been granted.',
+    'Koneksi berakhir. Hubungkan ulang akun ini di Profil.':
+        'Connection expired. Reconnect this account in Profile.',
+    'Sebagian data belum bisa diambil. Akan dicoba lagi otomatis.':
+        'Some data could not be fetched. It will be retried automatically.',
+    'Gambar juga sudah tersimpan di Pustaka.':
+        'The image is also saved in your Library.',
+    'Biasanya butuh kurang dari satu menit.':
+        'Usually takes less than a minute.',
+    'Hapus BG gagal': 'Background removal failed',
+    'Latar gagal dihapus. Coba lagi.':
+        'The background could not be removed. Please try again.',
+    'Gambar gagal disimpan. Coba lagi.':
+        'The image could not be saved. Please try again.',
+    'Latar sudah dihapus dan gambar tersimpan di Pustaka. Periksa lagi detailnya, karena hasil AI bisa sedikit berbeda dari foto asli.': 'The background is removed and the image is saved in your Library. Check the details, as AI results can differ slightly from the original photo.',
+    'Selesaikan pengaturan brand dulu untuk melihat Wawasan.':
+        'Finish setting up your brand to see Insights.',
+    'Selesaikan pengaturan brand dulu sebelum memakai fitur ini.':
+        'Finish setting up your brand before using this feature.',
     'Beranda': 'Home',
     'Jadwal': 'Schedule',
     'Buat': 'Create',
@@ -241,7 +284,8 @@ abstract final class VibrLocalizations {
         'Google sign-in is not available yet.',
     'Pendaftaran dengan Google belum tersedia.':
         'Google sign-up is not available yet.',
-    'Semua login terhubung ke server VIBR.': 'All sign-in methods are connected to the VIBR server.',
+    'Semua login terhubung ke server VIBR.':
+        'All sign-in methods are connected to the VIBR server.',
     'Login Google gagal': 'Google sign-in failed',
     'Login Google gagal. Silakan coba lagi.':
         'Google sign-in failed. Please try again.',
@@ -333,16 +377,14 @@ abstract final class VibrLocalizations {
     'Postingan gagal dihapus': 'Could not delete the post',
     'Perubahan gagal disimpan': 'Could not save changes',
     'Perubahan jadwal disimpan.': 'Schedule changes saved.',
-    'Satu jadwal hanya untuk satu platform. Buat jadwal baru untuk platform lain.':
-        'Each schedule covers one platform. Create a new one for another platform.',
+    'Satu jadwal hanya untuk satu platform. Buat jadwal baru untuk platform lain.': 'Each schedule covers one platform. Create a new one for another platform.',
     'Gambar berhasil disimpan.': 'Image saved.',
     'Canva tidak dapat dibuka.': 'Could not open Canva.',
     'HAPUS': 'DELETE',
     'Hapus akun': 'Delete account',
     'Hapus akun?': 'Delete account?',
     'Hapus permanen': 'Delete permanently',
-    'Profil, brand, jadwal, gambar, koneksi akun sosial, dan riwayat Asisten AI akan dihapus permanen. Postingan yang sudah tayang di media sosial tidak ikut terhapus.':
-        'Your profile, brands, schedules, images, social connections, and AI assistant history will be permanently deleted. Posts already published on social media stay there.',
+    'Profil, brand, jadwal, gambar, koneksi akun sosial, dan riwayat Asisten AI akan dihapus permanen. Postingan yang sudah tayang di media sosial tidak ikut terhapus.': 'Your profile, brands, schedules, images, social connections, and AI assistant history will be permanently deleted. Posts already published on social media stay there.',
     'Ketik HAPUS untuk melanjutkan. Tindakan ini tidak bisa dibatalkan.':
         'Type DELETE to continue. This cannot be undone.',
     'Belum ada jadwal untuk hari ini.': 'Nothing scheduled for today.',
@@ -570,28 +612,23 @@ abstract final class VibrLocalizations {
     'Cara menjadwalkan postingan': 'How to schedule a post',
     'Apakah Vibr gratis?': 'Is Vibr free?',
     'Hubungkan Threads': 'Connect Threads',
-    'Ikuti langkah berikut sebelum memilih dan menautkan akun Instagram ke ruang kerjamu.':
-        'Follow these steps before choosing and linking your Instagram account to your workspace.',
-    'Ikuti langkah berikut sebelum memilih dan menautkan Halaman Facebook ke ruang kerjamu.':
-        'Follow these steps before choosing and linking your Facebook Page to your workspace.',
-    'Ikuti langkah berikut sebelum memilih dan menautkan akun Threads ke ruang kerjamu.':
-        'Follow these steps before choosing and linking your Threads account to your workspace.',
+    'Ikuti langkah berikut sebelum memilih dan menautkan akun Instagram ke ruang kerjamu.': 'Follow these steps before choosing and linking your Instagram account to your workspace.',
+    'Ikuti langkah berikut sebelum memilih dan menautkan Halaman Facebook ke ruang kerjamu.': 'Follow these steps before choosing and linking your Facebook Page to your workspace.',
+    'Ikuti langkah berikut sebelum memilih dan menautkan akun Threads ke ruang kerjamu.': 'Follow these steps before choosing and linking your Threads account to your workspace.',
     'Kamu akan diarahkan ke jendela login resmi Meta/Instagram.':
         'You will be directed to the official Meta/Instagram login window.',
     'Kamu akan diarahkan ke jendela login resmi Facebook.':
         'You will be directed to the official Facebook login window.',
     'Kamu akan diarahkan ke jendela login resmi Threads/Meta.':
         'You will be directed to the official Threads/Meta login window.',
-    'Pastikan akun bertipe Bisnis atau Kreator dan terhubung ke Halaman Facebook.':
-        'Make sure your account is Business or Creator and linked to a Facebook Page.',
+    'Pastikan akun bertipe Bisnis atau Kreator dan terhubung ke Halaman Facebook.': 'Make sure your account is Business or Creator and linked to a Facebook Page.',
     'Setujui akses yang diperlukan untuk menerbitkan dan mengelola konten.':
         'Approve the permissions needed to publish and manage content.',
     'Setujui akses yang diperlukan untuk mengelola dan memublikasikan konten.':
         'Approve the permissions needed to manage and publish content.',
     'Setujui akses yang diperlukan untuk memublikasikan konten.':
         'Approve the permissions needed to publish content.',
-    'Tutup jendela jika tidak tertutup otomatis; status koneksi akan diperbarui.':
-        'Close the window if it does not close automatically; connection status will update.',
+    'Tutup jendela jika tidak tertutup otomatis; status koneksi akan diperbarui.': 'Close the window if it does not close automatically; connection status will update.',
     'Masuk ke akun Threads': 'Sign in to your Threads account',
     'Pilih akun Threads': 'Choose a Threads account',
     'Pilih profil Threads yang ingin digunakan untuk merekmu.':

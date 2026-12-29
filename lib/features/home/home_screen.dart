@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/app_models.dart';
 import '../../core/models/dashboard_home.dart';
-import '../../core/config/app_features.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -182,7 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
             final publishedValue =
                 _dashboardData?.publishedThisWeek.toString() ??
                 publishedInLastSevenDays.length.toString();
-            final needReplyValue = _dashboardData?.needReplyCount.toString() ?? '—';
+            final needReplyValue =
+                _dashboardData?.needReplyCount.toString() ?? '—';
             final metricCards = [
               MetricCard(
                 key: const ValueKey('home-scheduled-post-count'),
@@ -227,8 +227,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
 
-            final headerName =
-                _dashboardData?.brandName ?? _fallbackUserName;
+            final headerName = _dashboardData?.brandName ?? _fallbackUserName;
             final headerGreetingOverride = _dashboardData?.greeting;
 
             return RefreshIndicator(
@@ -256,7 +255,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         return _Header(
                           name: headerName,
                           now: now,
-                          greetingOverride: userName != null && userName.isNotEmpty
+                          greetingOverride:
+                              userName != null && userName.isNotEmpty
                               ? 'Hi, ${userName.split(RegExp(r'\s+')).first}'
                               : headerGreetingOverride,
                           initials: profileInitials(userName ?? ''),
@@ -277,85 +277,90 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: TextStyle(color: AppColors.red, fontSize: 12),
                         ),
                       ),
-                  const SizedBox(height: 20),
-                  Column(
-                    children: [
-                      metricRow(
-                        'home-metric-row-1',
-                        metricCards[0],
-                        metricCards[1],
-                      ),
-                      const SizedBox(height: 10),
-                      metricRow(
-                        'home-metric-row-2',
-                        metricCards[2],
-                        metricCards[3],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 26),
-                  // SectionHeading: judul bagian + tombol teks 'Lihat semua'.
-                  SectionHeading(
-                    title: VibrLocalizations.text(context, 'Jadwal Hari Ini'),
-                    actionLabel: VibrLocalizations.text(context, 'Lihat semua'),
-                    onAction: widget.onOpenScheduleList,
-                  ),
-                  if (todayPosts.isEmpty)
-                    Text(
-                      VibrLocalizations.text(
-                        context,
-                        'Belum ada jadwal untuk hari ini.',
-                      ),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    )
-                  else
-                    for (final post in todayPosts.take(3)) ...[
-                      SchedulePostTile(
-                        post: post,
-                        showMenu: false,
-                        onTap: () => widget.onPostTap != null
-                            ? widget.onPostTap!(post)
-                            : widget.onOpenScheduleList(),
-                        onMenuAction: (_) => widget.onOpenScheduleList(),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                  const SizedBox(height: 26),
-                  // Bagian Alat: tiga tombol pintasan fitur.
-                  SectionHeading(
-                    title: VibrLocalizations.text(context, 'Alat'),
-                  ),
-                  // Row: tombol alat disusun ke samping. _ToolButton = ikon + label yang bisa ditekan.
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      _ToolButton(
-                        icon: const Icon(Icons.image_outlined, size: 24),
-                        label: VibrLocalizations.text(context, 'Buat Gambar'),
-                        onTap: _openAiImage,
-                      ),
-                      _ToolButton(
-                        icon: Image.asset(
-                          'assets/img/canva_logo.png',
-                          width: 28,
-                          height: 28,
-                          filterQuality: FilterQuality.high,
+                    const SizedBox(height: 20),
+                    Column(
+                      children: [
+                        metricRow(
+                          'home-metric-row-1',
+                          metricCards[0],
+                          metricCards[1],
                         ),
-                        label: 'Canva',
-                        // Canva: cek koneksi dulu (popup status / hubungkan). Kalau sudah terhubung, buka form Canva.
-                        onTap: () => openCanva(context, _canva),
+                        const SizedBox(height: 10),
+                        metricRow(
+                          'home-metric-row-2',
+                          metricCards[2],
+                          metricCards[3],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    // SectionHeading: judul bagian + tombol teks 'Lihat semua'.
+                    SectionHeading(
+                      title: VibrLocalizations.text(context, 'Jadwal Hari Ini'),
+                      actionLabel: VibrLocalizations.text(
+                        context,
+                        'Lihat semua',
                       ),
-                      if (AppFeatures.removeBackground)
-                      _ToolButton(
-                        icon: const Icon(Icons.layers_clear_outlined, size: 24),
-                        label: VibrLocalizations.text(context, 'Hapus BG'),
-                        onTap: _openRemoveBackground,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                      onAction: widget.onOpenScheduleList,
+                    ),
+                    if (todayPosts.isEmpty)
+                      Text(
+                        VibrLocalizations.text(
+                          context,
+                          'Belum ada jadwal untuk hari ini.',
+                        ),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      )
+                    else
+                      for (final post in todayPosts.take(3)) ...[
+                        SchedulePostTile(
+                          post: post,
+                          showMenu: false,
+                          onTap: () => widget.onPostTap != null
+                              ? widget.onPostTap!(post)
+                              : widget.onOpenScheduleList(),
+                          onMenuAction: (_) => widget.onOpenScheduleList(),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    const SizedBox(height: 26),
+                    // Bagian Alat: tiga tombol pintasan fitur.
+                    SectionHeading(
+                      title: VibrLocalizations.text(context, 'Alat'),
+                    ),
+                    // Row: tombol alat disusun ke samping. _ToolButton = ikon + label yang bisa ditekan.
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        _ToolButton(
+                          icon: const Icon(Icons.image_outlined, size: 24),
+                          label: VibrLocalizations.text(context, 'Buat Gambar'),
+                          onTap: _openAiImage,
+                        ),
+                        _ToolButton(
+                          icon: Image.asset(
+                            'assets/img/canva_logo.png',
+                            width: 28,
+                            height: 28,
+                            filterQuality: FilterQuality.high,
+                          ),
+                          label: 'Canva',
+                          // Canva: cek koneksi dulu (popup status / hubungkan). Kalau sudah terhubung, buka form Canva.
+                          onTap: () => openCanva(context, _canva),
+                        ),
+                        _ToolButton(
+                          icon: const Icon(
+                            Icons.layers_clear_outlined,
+                            size: 24,
+                          ),
+                          label: VibrLocalizations.text(context, 'Hapus BG'),
+                          onTap: _openRemoveBackground,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             );
           },
@@ -401,7 +406,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final greetingLine = greetingOverride != null && greetingOverride!.isNotEmpty
+    final greetingLine =
+        greetingOverride != null && greetingOverride!.isNotEmpty
         ? greetingOverride!
         : '${VibrLocalizations.text(context, _greeting)}, $name';
     return Row(

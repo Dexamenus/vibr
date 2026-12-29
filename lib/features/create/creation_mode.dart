@@ -8,6 +8,6 @@ enum CreationMode {
     CreationMode.canva => 'Buat dengan Canva',
   };
 
-  /// Canva designs are not tied to an image model.
-  bool get showsModel => this == CreationMode.ai;
+  /// Reference images are only sent to the AI image generator.
+  bool get showsReference => this == CreationMode.ai;
 }

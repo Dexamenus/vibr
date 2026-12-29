@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'core/config/app_features.dart';
 import 'core/models/app_models.dart';
 import 'core/localization/vibr_localizations.dart';
 import 'core/state/app_controller.dart';
@@ -359,9 +358,8 @@ class _VibrHomeState extends State<_VibrHome> {
                   onOpenPublishedPosts: _openPublishedPosts,
                   onOpenInsightsOverview: () =>
                       _openInsights(InsightsTab.overview),
-                  onOpenInsightsComments: AppFeatures.insights
-                      ? () => _openInsights(InsightsTab.comments)
-                      : null,
+                  onOpenInsightsComments: () =>
+                      _openInsights(InsightsTab.comments),
                   onOpenProfile: () => _onNavigationSelected(4),
                   showBottomNavigation: false,
                   onNavigationSelected: _onNavigationSelected,
@@ -396,12 +394,11 @@ class _VibrHomeState extends State<_VibrHome> {
                   initialPost: _editingPost,
                   showBottomNavigation: false,
                 ),
-                AppFeatures.insights
-                    ? InsightsScreen(
-                        initialTab: _insightsTab,
-                        onTabChanged: (tab) => _insightsTab = tab,
-                      )
-                    : const SizedBox.shrink(),
+                InsightsScreen(
+                  active: _selectedIndex == 3,
+                  initialTab: _insightsTab,
+                  onTabChanged: (tab) => _insightsTab = tab,
+                ),
                 ProfileScreen(
                   controller: widget.controller,
                   onBack: () => _onNavigationSelected(0),

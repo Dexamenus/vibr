@@ -11,40 +11,37 @@ import '../../shared/widgets/show_demo_message.dart';
 import 'create_options.dart';
 import 'creation_form_controller.dart';
 
-// bikin form buat bikin gambar pake AI, termasuk prompt, model, style, tone, ratio, dan referensi gambar.
-/// Prompt, model/style/tone/ratio choices and reference images.
+// bikin form buat bikin gambar pake AI, termasuk prompt, style, tone, ratio, dan referensi gambar.
+/// Prompt, style/tone/ratio choices and an optional reference image.
 class CreationForm extends StatelessWidget {
-  CreationForm({super.key, required this.controller, this.showModel = true});
+  CreationForm({
+    super.key,
+    required this.controller,
+    this.showReference = true,
+  });
 
   final CreationFormController controller;
-  final bool showModel;
+  final bool showReference;
   // ImagePicker (paket image_picker): untuk memilih gambar dari galeri.
   final _picker = ImagePicker();
 
   // async/await: memilih gambar butuh waktu, jadi ditunggu tanpa membekukan layar.
-  // Maksimal 4 gambar; kalau sudah penuh muncul popup batas.
-  Future<void> _pickReferences(BuildContext context) async {
-    final remaining =
-        CreationFormController.maxReferences - controller.references.length;
-    if (remaining <= 0) {
+  // Hanya 1 gambar; kalau sudah ada muncul popup batas.
+  Future<void> _pickReference(BuildContext context) async {
+    if (controller.references.length >= CreationFormController.maxReferences) {
       await _showLimitDialog(context);
       return;
     }
     // try-catch: kalau galeri gagal dibuka, tampil pesan dan app tidak crash.
     try {
-      // image_picker only accepts a multi-pick limit of 2 or more.
-      final picked = remaining == 1
-          ? [?await _picker.pickImage(source: ImageSource.gallery)]
-          : await _picker.pickMultiImage(limit: remaining);
-      if (picked.isEmpty) return;
-      // Baca semua gambar terpilih jadi data byte (Uint8List) supaya bisa ditampilkan dengan Image.memory.
-      final bytes = await Future.wait(
-        picked.take(remaining).map((file) => file.readAsBytes()),
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 90,
       );
-      controller.addReferences(bytes);
-      if (picked.length > remaining && context.mounted) {
-        await _showLimitDialog(context);
-      }
+      if (picked == null) return;
+      controller.addReferences([await picked.readAsBytes()]);
     } catch (_) {
       if (!context.mounted) return;
       showDemoMessage(
@@ -122,14 +119,6 @@ class CreationForm extends StatelessWidget {
                       ),
               ),
             ),
-            // Pilihan Model hanya muncul di mode AI (di mode Canva disembunyikan).
-            if (showModel)
-              OptionGroup(
-                label: VibrLocalizations.text(context, 'Model'),
-                options: CreateOptions.models,
-                selected: controller.model,
-                onSelected: (v) => controller.model = v,
-              ),
             // OptionGroup (widget buatan sendiri): label + deretan pilihan.
             // Dipakai berulang untuk Gaya visual, Gaya bahasa, Rotasi, dan Rasio.
             OptionGroup(
@@ -157,29 +146,34 @@ class CreationForm extends StatelessWidget {
               selected: controller.ratio,
               onSelected: (v) => controller.ratio = v,
             ),
-            const SizedBox(height: 22),
-            // Tombol tambah referensi dibuat selebar layar (width: double.infinity).
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: OutlinedButton.icon(
-                onPressed: () => _pickReferences(context),
-                icon: const Icon(Icons.add_rounded, size: 20),
-                label: Text(
-                  VibrLocalizations.text(context, 'Tambah gambar / referensi'),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest,
-                  side: BorderSide(color: Theme.of(context).dividerColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            if (showReference) ...[
+              const SizedBox(height: 22),
+              // Tombol tambah referensi dibuat selebar layar (width: double.infinity).
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickReference(context),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: Text(
+                    VibrLocalizations.text(
+                      context,
+                      'Tambah gambar / referensi',
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    side: BorderSide(color: Theme.of(context).dividerColor),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
             // Thumbnail hanya tampil kalau sudah ada referensi. '...[' = menyisipkan beberapa widget sekaligus.
             if (references.isNotEmpty) ...[
               const SizedBox(height: 14),
