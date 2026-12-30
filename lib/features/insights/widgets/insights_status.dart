@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/vibr_localizations.dart';
+import '../../../core/theme/app_theme.dart';
 import '../insights_controller.dart';
+import '../insights_models.dart';
 
 /// Pesan di tengah layar (kosong / gagal), dengan tombol opsional.
 class InsightsMessage extends StatelessWidget {
@@ -78,6 +80,48 @@ class InsightsPlaceholder extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 60),
       child: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+/// Penjelasan kenapa data sebuah akun tidak lengkap.
+class InsightsIssueNotice extends StatelessWidget {
+  const InsightsIssueNotice({super.key, required this.issue});
+
+  final InsightsIssue issue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 17,
+            color: AppColors.amber,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              '${issue.accountName} (${issue.platform}): '
+              '${VibrLocalizations.text(context, issue.explanation)}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

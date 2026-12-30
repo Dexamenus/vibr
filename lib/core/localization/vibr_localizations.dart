@@ -11,6 +11,12 @@ abstract final class VibrLocalizations {
     'postingan': 'posts',
     'Perlu dibalas': 'Needs reply',
     'Belum ada komentar': 'No comments yet',
+    'Statistik belum bisa dimuat': 'Statistics could not be loaded',
+    'Statistik belum bisa dimuat.': 'Statistics could not be loaded.',
+    'Perbarui statistik': 'Refresh statistics',
+    'Suka': 'Likes',
+    'Jangkauan': 'Reach',
+    'Disimpan': 'Saves',
     'Balasan terkirim.': 'Reply sent.',
     'Terjadi kendala. Coba lagi.': 'Something went wrong. Please try again.',
     'Pastikan terhubung dengan internet.':

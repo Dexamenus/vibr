@@ -95,6 +95,37 @@ class InsightsComment {
       );
 }
 
+/// Angka terakhir satu postingan yang sudah tayang.
+class PostStatistics {
+  const PostStatistics({
+    required this.views,
+    required this.reach,
+    required this.likes,
+    required this.comments,
+    required this.shares,
+    required this.saves,
+  });
+
+  final int views;
+  final int reach;
+  final int likes;
+  final int comments;
+  final int shares;
+  final int saves;
+
+  factory PostStatistics.fromJson(Map<String, dynamic> json) {
+    int count(String key) => (json[key] as num?)?.toInt() ?? 0;
+    return PostStatistics(
+      views: count('impressions'),
+      reach: count('reach'),
+      likes: count('likes'),
+      comments: count('comments'),
+      shares: count('shares'),
+      saves: count('saves'),
+    );
+  }
+}
+
 /// Angka satu periode atau satu tanggal. null = tidak diberikan platform.
 class PerformanceTotals {
   const PerformanceTotals({

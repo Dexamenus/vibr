@@ -35,16 +35,42 @@ class InsightsRepository {
     return InsightsPerformance.fromJson(response);
   }
 
-  /// Minta server menarik data terbaru dari platform.
-  Future<void> sync() async {
-    await _api.post(
+  /// Statistik terakhir satu postingan; null = belum ada datanya.
+  Future<PostStatistics?> postStatistics(String publishedPostId) async {
+    final response = await _api.get('published-posts/$publishedPostId');
+    if (response is! Map<String, dynamic>) {
+      throw const ApiException(
+        message: 'Server mengirim data yang tidak valid.',
+      );
+    }
+    // Server mengurutkan snapshot dari yang terlama.
+    return switch (response['snapshots']) {
+      [..., final Map<String, dynamic> latest] => PostStatistics.fromJson(
+        latest,
+      ),
+      _ => null,
+    };
+  }
+
+  /// Minta server menarik data terbaru dari platform. Hasilnya daftar akun
+  /// yang datanya tidak bisa diambil lengkap.
+  Future<List<InsightsIssue>> sync() async {
+    final response = await _api.post(
       'brands/${await _brandId()}/insights/sync',
       timeout: const Duration(seconds: 90),
     );
+    return [
+      if (response case {'issues': final List issues})
+        ...issues.whereType<Map<String, dynamic>>().map(InsightsIssue.fromJson),
+    ];
   }
 
-  Future<List<InsightsComment>> comments() async {
-    final response = await _api.get('brands/${await _brandId()}/comments');
+  /// [publishedPostId] kosong = komentar semua postingan brand.
+  Future<List<InsightsComment>> comments({String? publishedPostId}) async {
+    final response = await _api.get(
+      'brands/${await _brandId()}/comments',
+      query: {'publishedPostId': publishedPostId},
+    );
     if (response is! Map) {
       throw const ApiException(
         message: 'Server mengirim data yang tidak valid.',

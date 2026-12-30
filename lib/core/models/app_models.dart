@@ -38,6 +38,8 @@ class SocialPost {
     this.imageUrl,
     this.mediaAttachments = const [],
     this.isFromBackend = false,
+    this.publishedPostId,
+    this.commentCount,
   });
 
   final String id;
@@ -52,6 +54,8 @@ class SocialPost {
   final String? imageUrl; // URL remote (dari MinIO) — fallback kalau imageBytes null
   final List<PostMediaAttachment> mediaAttachments;
   final bool isFromBackend; // true kalau dari syncFromBackend — sembunyikan mock metrics
+  final String? publishedPostId; // id di /published-posts, null kalau belum tayang
+  final int? commentCount; // dari statistik terakhir, null kalau belum ada
 
   List<String> get targetPlatforms =>
       platforms.isEmpty ? [platform] : platforms;
@@ -84,6 +88,8 @@ class SocialPost {
       imageUrl: imageUrl ?? this.imageUrl,
       mediaAttachments: mediaAttachments ?? this.mediaAttachments,
       isFromBackend: isFromBackend ?? this.isFromBackend,
+      publishedPostId: publishedPostId,
+      commentCount: commentCount,
     );
   }
 }

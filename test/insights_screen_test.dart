@@ -30,10 +30,17 @@ class _FakeRepository implements InsightsRepository {
   }
 
   @override
-  Future<void> sync() async => syncs++;
+  Future<List<InsightsIssue>> sync() async {
+    syncs++;
+    return const [];
+  }
 
   @override
-  Future<List<InsightsComment>> comments() async => items;
+  Future<PostStatistics?> postStatistics(String publishedPostId) async => null;
+
+  @override
+  Future<List<InsightsComment>> comments({String? publishedPostId}) async =>
+      items;
 
   @override
   Future<void> setResolved(String commentId, bool resolved) async =>

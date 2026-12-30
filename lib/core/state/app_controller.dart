@@ -272,6 +272,8 @@ class AppController extends ChangeNotifier {
           ),
       ],
       isFromBackend: true,
+      publishedPostId: brief.publishedPostId,
+      commentCount: brief.commentCount,
     );
   }
 

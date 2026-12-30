@@ -794,6 +794,7 @@ class _CreateScreenState extends State<CreateScreen> {
             imageName: firstMedia?.name,
             imageUrl: firstMedia?.url,
             mediaAttachments: _toPostMediaAttachments(),
+            isFromBackend: true,
           ),
         );
       } else {

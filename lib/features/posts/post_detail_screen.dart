@@ -5,16 +5,20 @@ import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/state/app_controller.dart';
 import '../../shared/widgets/social_platform_icon.dart';
+import '../insights/insights_repository.dart';
+import 'post_insights_section.dart';
 
 class PostDetailScreen extends StatelessWidget {
   const PostDetailScreen({
     super.key,
     required this.post,
     required this.controller,
+    this.insightsRepository,
   });
 
   final SocialPost post;
   final AppController controller;
+  final InsightsRepository? insightsRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +39,11 @@ class PostDetailScreen extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    VibrLocalizations.text(context, 'Detail Postingan'),
-                    style: theme.textTheme.titleLarge,
+                  Expanded(
+                    child: Text(
+                      VibrLocalizations.text(context, 'Detail Postingan'),
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ),
                 ],
               ),
@@ -97,9 +103,15 @@ class PostDetailScreen extends StatelessWidget {
                   height: 1.5,
                 ),
               ),
-              // Sembunyikan "Performa" + komentar mock untuk post real dari
-              // backend (kita belum wire Insights endpoint).
-              if (!post.isFromBackend) ...[
+              if (post.isFromBackend) ...[
+                if (post.status == PostStatus.published) ...[
+                  const SizedBox(height: 20),
+                  PostInsightsSection(
+                    post: post,
+                    repository: insightsRepository,
+                  ),
+                ],
+              ] else ...[
                 const SizedBox(height: 20),
                 Row(
                   children: [

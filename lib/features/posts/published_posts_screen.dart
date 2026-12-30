@@ -148,9 +148,11 @@ class _PublishedPostsScreenState extends State<PublishedPostsScreen> {
                         for (final post in posts) ...[
                           _PublishedPostTile(
                             post: post,
-                            commentCount: widget.controller
-                                .commentsForPost(post.id)
-                                .length,
+                            commentCount: post.isFromBackend
+                                ? post.commentCount
+                                : widget.controller
+                                      .commentsForPost(post.id)
+                                      .length,
                             onTap: () => widget.onPostTap(post),
                             onEdit: () {
                               Navigator.of(context).pop();
@@ -207,7 +209,7 @@ class _PublishedPostTile extends StatelessWidget {
   });
 
   final SocialPost post;
-  final int commentCount;
+  final int? commentCount; // null = statistik belum ada
   final VoidCallback onTap;
   final VoidCallback onEdit;
 
@@ -280,7 +282,7 @@ class _PublishedPostTile extends StatelessWidget {
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(height: 3),
-                  Text('$commentCount', style: theme.textTheme.labelSmall),
+                  Text('${commentCount ?? '–'}', style: theme.textTheme.labelSmall),
                 ],
               ),
               const SizedBox(width: 4),

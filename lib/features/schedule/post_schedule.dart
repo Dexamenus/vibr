@@ -61,6 +61,7 @@ class PostScheduleBrief {
     this.accountName,
     this.media = const [],
     this.publishedPostId,
+    this.commentCount,
   });
 
   final String id;
@@ -75,6 +76,7 @@ class PostScheduleBrief {
   final String? accountName;
   final List<PostScheduleMediaBrief> media;
   final String? publishedPostId;
+  final int? commentCount; // dari statistik terakhir posting yang tayang
 
   bool get hasRenderableContent {
     final hasCaption = (caption?.trim().isNotEmpty ?? false);
@@ -112,6 +114,7 @@ class PostScheduleBrief {
       accountName: mergedAccount,
       media: mergedMedia,
       publishedPostId: published.publishedPostId ?? publishedPostId,
+      commentCount: published.commentCount ?? commentCount,
     );
   }
 
@@ -201,6 +204,10 @@ class PostScheduleBrief {
       accountName: accountName,
       media: mediaItems,
       publishedPostId: publishedPostId,
+      commentCount: switch (json['latestSnapshot']) {
+        {'comments': final num count} => count.toInt(),
+        _ => null,
+      },
     );
   }
 

@@ -94,7 +94,7 @@ class OverviewTab extends StatelessWidget {
           if (data == null)
             InsightsPlaceholder(controller: controller)
           else ...[
-            for (final issue in data.issues) _IssueNotice(issue: issue),
+            for (final issue in data.issues) InsightsIssueNotice(issue: issue),
             if (data.postCount == 0)
               const InsightsMessage(
                 icon: Icons.insights_outlined,
@@ -266,47 +266,6 @@ String formatCompact(int value) => switch (value) {
   >= 10000 => '${(value / 1000).round()}K',
   _ => formatCount(value),
 };
-
-class _IssueNotice extends StatelessWidget {
-  const _IssueNotice({required this.issue});
-
-  final InsightsIssue issue;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.dividerColor),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 17,
-            color: AppColors.amber,
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              '${issue.accountName} (${issue.platform}): '
-              '${VibrLocalizations.text(context, issue.explanation)}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                height: 1.45,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _TopEngagementPostTile extends StatelessWidget {
   const _TopEngagementPostTile({required this.post, required this.rank});
