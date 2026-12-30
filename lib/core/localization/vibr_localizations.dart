@@ -669,6 +669,19 @@ abstract final class VibrLocalizations {
     'Perjalanan': 'Travel',
     'Lainnya': 'Other',
     'Hubungkan akunmu': 'Connect your accounts',
+    'Hubungkan akun\nsosial mediamu': 'Connect your\nsocial accounts',
+    'Setup brand': 'Brand setup for',
+    'selesai. Sambungkan akun sosial media sekarang, atau lewati dan atur nanti di menu Profil.':
+        'is complete. Connect your social accounts now, or skip and set them up later in Profile.',
+    'Sambungkan akun media sosial untuk merekmu sekarang, atau lewati dan atur nanti di menu Profil.':
+        'Connect your brand social media accounts now, or skip and set them up later in Profile.',
+    'Kelola akun media sosial yang terhubung ke brand Anda.':
+        'Manage social media accounts connected to your brand.',
+    'Server VIBR': 'VIBR Server',
+    'Sambungkan akun sosial untuk menerbitkan konten ke saluran brand Anda.':
+        'Connect social accounts to publish content to your brand channels.',
+    'Semua koneksi diotorisasi melalui server VIBR dan menggunakan API resmi masing-masing platform. Kata sandi tidak pernah diminta.':
+        'All connections are authorized through the VIBR server using each platform’s official API. Your password is never requested.',
     'Ada ruang untuk ide berikutnya': 'There is room for your next idea',
     'Belum ada yang dijadwalkan untuk hari ini.':
         'Nothing is scheduled for today yet.',

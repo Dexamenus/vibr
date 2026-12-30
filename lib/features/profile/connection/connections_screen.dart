@@ -10,22 +10,28 @@ import '../../social/social_account_repository.dart';
 import '../../social/social_connect_steps_dialog.dart';
 
 class ConnectionsScreen extends StatefulWidget {
-  const ConnectionsScreen({super.key});
+  const ConnectionsScreen({
+    super.key,
+    this.facebookConnection,
+    this.instagramConnection,
+    this.threadsConnection,
+  });
+
+  final BackendSocialConnection? facebookConnection;
+  final BackendSocialConnection? instagramConnection;
+  final BackendSocialConnection? threadsConnection;
 
   @override
   State<ConnectionsScreen> createState() => _ConnectionsScreenState();
 }
 
 class _ConnectionsScreenState extends State<ConnectionsScreen> {
-  final _facebookConnection = BackendSocialConnection(
-    platform: SocialPlatform.facebook,
-  );
-  final _instagramConnection = BackendSocialConnection(
-    platform: SocialPlatform.instagram,
-  );
-  final _threadsConnection = BackendSocialConnection(
-    platform: SocialPlatform.threads,
-  );
+  late final BackendSocialConnection _facebookConnection;
+  late final BackendSocialConnection _instagramConnection;
+  late final BackendSocialConnection _threadsConnection;
+  late final bool _ownsFacebookConnection;
+  late final bool _ownsInstagramConnection;
+  late final bool _ownsThreadsConnection;
   bool _isFacebookConnected = false;
   bool _isInstagramConnected = false;
   bool _isThreadsConnected = false;
@@ -37,14 +43,26 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   @override
   void initState() {
     super.initState();
+    _ownsFacebookConnection = widget.facebookConnection == null;
+    _ownsInstagramConnection = widget.instagramConnection == null;
+    _ownsThreadsConnection = widget.threadsConnection == null;
+    _facebookConnection =
+        widget.facebookConnection ??
+        BackendSocialConnection(platform: SocialPlatform.facebook);
+    _instagramConnection =
+        widget.instagramConnection ??
+        BackendSocialConnection(platform: SocialPlatform.instagram);
+    _threadsConnection =
+        widget.threadsConnection ??
+        BackendSocialConnection(platform: SocialPlatform.threads);
     _loadConnection();
   }
 
   @override
   void dispose() {
-    _facebookConnection.close();
-    _instagramConnection.close();
-    _threadsConnection.close();
+    if (_ownsFacebookConnection) _facebookConnection.close();
+    if (_ownsInstagramConnection) _instagramConnection.close();
+    if (_ownsThreadsConnection) _threadsConnection.close();
     super.dispose();
   }
 
@@ -81,13 +99,21 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     setState(() => setConnecting(true));
     try {
       final ok = await conn.authorize();
+      if (ok) {
+        await _loadConnection();
+      }
       if (!mounted) return;
-      setState(() => setConnected(ok));
+      if (!ok) {
+        setState(() => setConnected(false));
+      }
+      final connectedName = conn.account.trim();
       showTopToast(
         context,
         title: ok ? '$label terhubung' : '$label belum terhubung',
         message: ok
-            ? 'Akun ${conn.account} siap digunakan.'
+            ? (connectedName.isNotEmpty
+                  ? 'Akun $connectedName siap digunakan.'
+                  : 'Akun siap digunakan.')
             : (conn.lastError ?? 'Otorisasi dibatalkan atau gagal.'),
         icon: ok
             ? Icons.check_circle_outline_rounded
@@ -170,19 +196,36 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     );
   }
 
+  String _accountLabel({
+    required bool isConnected,
+    required BackendSocialConnection connection,
+    required String Function(String) t,
+  }) {
+    if (_isLoading) return t('Memeriksa koneksi...');
+    if (!isConnected) return t('Belum ditautkan');
+    final name = connection.account.trim();
+    return name.isNotEmpty ? name : t('Terhubung');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     String t(String value) => VibrLocalizations.text(context, value);
-    final instagramAccount = _isInstagramConnected
-        ? _instagramConnection.account
-        : t('Belum ditautkan');
-    final facebookAccount = _isFacebookConnected
-        ? _facebookConnection.account
-        : t('Belum ditautkan');
-    final threadsAccount = _isThreadsConnected
-        ? _threadsConnection.account
-        : t('Belum ditautkan');
+    final instagramAccount = _accountLabel(
+      isConnected: _isInstagramConnected,
+      connection: _instagramConnection,
+      t: t,
+    );
+    final facebookAccount = _accountLabel(
+      isConnected: _isFacebookConnected,
+      connection: _facebookConnection,
+      t: t,
+    );
+    final threadsAccount = _accountLabel(
+      isConnected: _isThreadsConnected,
+      connection: _threadsConnection,
+      t: t,
+    );
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -225,11 +268,10 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 _buildConnectionCard(
                   key: const ValueKey('instagram-connection-card'),
                   actionKey: const ValueKey('instagram-connection-action'),
+                  accountKey: const ValueKey('instagram-connection-account'),
                   icon: Icons.camera_alt_outlined,
                   platform: 'Instagram',
-                  accountName: _isLoading
-                      ? t('Memeriksa koneksi...')
-                      : instagramAccount,
+                  accountName: instagramAccount,
                   isConnected: _isInstagramConnected,
                   isLoading: _isLoading || _isConnectingInstagram,
                   onAction: _isInstagramConnected
@@ -250,11 +292,10 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 _buildConnectionCard(
                   key: const ValueKey('facebook-connection-card'),
                   actionKey: const ValueKey('facebook-connection-action'),
+                  accountKey: const ValueKey('facebook-connection-account'),
                   icon: Icons.facebook_rounded,
                   platform: t('Halaman Facebook'),
-                  accountName: _isLoading
-                      ? t('Memeriksa koneksi...')
-                      : facebookAccount,
+                  accountName: facebookAccount,
                   isConnected: _isFacebookConnected,
                   isLoading: _isLoading || _isConnectingFacebook,
                   onAction: _isFacebookConnected
@@ -275,11 +316,10 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 _buildConnectionCard(
                   key: const ValueKey('threads-connection-card'),
                   actionKey: const ValueKey('threads-connection-action'),
+                  accountKey: const ValueKey('threads-connection-account'),
                   icon: Icons.alternate_email_rounded,
                   platform: 'Threads',
-                  accountName: _isLoading
-                      ? t('Memeriksa koneksi...')
-                      : threadsAccount,
+                  accountName: threadsAccount,
                   isConnected: _isThreadsConnected,
                   isLoading: _isLoading || _isConnectingThreads,
                   onAction: _isThreadsConnected
@@ -346,6 +386,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   Widget _buildConnectionCard({
     required Key key,
     required Key actionKey,
+    required Key accountKey,
     required IconData icon,
     required String platform,
     required String accountName,
@@ -353,6 +394,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     required VoidCallback onAction,
     bool isLoading = false,
   }) {
+    final theme = Theme.of(context);
     return SurfaceCard(
       key: key,
       padding: EdgeInsets.zero,
@@ -365,14 +407,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
+                    color: theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     icon,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    color: theme.colorScheme.onSurface,
                     size: 24,
                   ),
                 ),
@@ -384,7 +424,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                       Text(
                         platform,
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: theme.colorScheme.onSurface,
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
                         ),
@@ -392,9 +432,17 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         accountName,
+                        key: accountKey,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: isConnected
+                              ? theme.colorScheme.onSurface
+                              : theme.colorScheme.onSurfaceVariant,
                           fontSize: 14,
+                          fontWeight: isConnected
+                              ? FontWeight.w500
+                              : FontWeight.normal,
                         ),
                       ),
                     ],

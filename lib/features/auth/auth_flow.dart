@@ -12,6 +12,7 @@ import '../brands/brand_repository.dart';
 import '../profile/profile_repository.dart';
 import 'auth_repository.dart';
 import 'brand_setup_screen.dart';
+import 'brand_social_connect_screen.dart';
 import 'google_sign_in_service.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
@@ -53,6 +54,7 @@ class _AuthFlowState extends State<AuthFlow> {
   bool _showOnboarding = false;
   bool _showRegister = false;
   bool _showBrandSetup = false;
+  bool _showSocialConnect = false;
   bool _showApp = false;
   bool _hasBackendSession = false;
   String? _storageError;
@@ -268,6 +270,7 @@ class _AuthFlowState extends State<AuthFlow> {
     setState(() {
       _showApp = setupComplete;
       _showBrandSetup = !setupComplete;
+      _showSocialConnect = false;
       _showRegister = false;
       _storageError = null;
     });
@@ -310,6 +313,7 @@ class _AuthFlowState extends State<AuthFlow> {
     setState(() {
       _showApp = false;
       _showBrandSetup = false;
+      _showSocialConnect = false;
       _showRegister = false;
       _storageError = null;
     });
@@ -426,7 +430,8 @@ class _AuthFlowState extends State<AuthFlow> {
       return;
     }
     if (!mounted) return;
-    if (name != null && industry != null) {
+    final hasBrandData = name != null && industry != null;
+    if (hasBrandData) {
       widget.controller.updateBrandProfile(
         name: name,
         industry: industry,
@@ -435,6 +440,18 @@ class _AuthFlowState extends State<AuthFlow> {
     }
     setState(() {
       _showBrandSetup = false;
+      // Jika pengguna melewati setup brand (Skip), langsung arahkan ke Beranda.
+      // Jika setup brand selesai diisi, tampilkan langkah hubungkan akun sosmed (bisa skip).
+      _showSocialConnect = hasBrandData;
+      _showApp = !hasBrandData;
+      _storageError = null;
+    });
+  }
+
+  Future<void> _finishSocialConnect() async {
+    if (!mounted) return;
+    setState(() {
+      _showSocialConnect = false;
       _showApp = true;
       _storageError = null;
     });
@@ -479,6 +496,12 @@ class _AuthFlowState extends State<AuthFlow> {
                 imageBytes: imageBytes,
               );
             },
+          );
+        } else if (_showSocialConnect) {
+          screen = BrandSocialConnectScreen(
+            key: const ValueKey('brand-social-connect-screen'),
+            brandName: widget.controller.brandName,
+            onComplete: _finishSocialConnect,
           );
         } else if (_showRegister) {
           screen = RegisterScreen(

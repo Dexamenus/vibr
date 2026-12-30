@@ -53,18 +53,26 @@ class BackendSocialConnection {
     final brandId = await _brandId();
     if (brandId == null || brandId.isEmpty) {
       connected = false;
+      account = '';
+      _accountId = null;
       return false;
     }
     try {
       final accounts = await _service.list(brandId);
+      final targetPlatform = platform.toLowerCase();
       final match = _firstOrNull(
-        accounts.where((a) => a.platform == platform),
+        accounts.where(
+          (a) =>
+              a.platform.toLowerCase() == targetPlatform && !a.isDisconnected,
+        ),
       );
       connected = match != null;
-      account = match?.displayName ?? match?.handle ?? '';
+      account = match?.preferredAccountName ?? '';
       _accountId = match?.id;
     } catch (_) {
       connected = false;
+      account = '';
+      _accountId = null;
     }
     return connected;
   }

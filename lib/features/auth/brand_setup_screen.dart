@@ -4,10 +4,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/theme/app_theme.dart';
-import '../social/facebook_connection_dialogs.dart';
-import '../social/facebook_demo_connection.dart';
-import '../social/instagram_connection_dialogs.dart';
-import '../social/instagram_demo_connection.dart';
 import 'auth_widgets.dart';
 
 class BrandSetupScreen extends StatefulWidget {
@@ -53,16 +49,10 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _brandNameController = TextEditingController();
   final _imagePicker = ImagePicker();
-  final _facebookConnection = FacebookDemoConnection();
-  final _instagramConnection = InstagramDemoConnection();
   late final List<String> _availableIndustries;
   late String _industry;
   Uint8List? _imageBytes;
   bool _isLoading = false;
-  bool _isFacebookConnected = false;
-  bool _isInstagramConnected = false;
-  bool _isConnectingFacebook = false;
-  bool _isConnectingInstagram = false;
 
   @override
   void initState() {
@@ -88,21 +78,6 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
         : _availableIndustries.first;
 
     _imageBytes = widget.initialImageBytes;
-
-    if (!widget.isEditing) {
-      _loadFacebookConnection();
-      _loadInstagramConnection();
-    }
-  }
-
-  Future<void> _loadFacebookConnection() async {
-    final connected = await _facebookConnection.load();
-    if (mounted) setState(() => _isFacebookConnected = connected);
-  }
-
-  Future<void> _loadInstagramConnection() async {
-    final connected = await _instagramConnection.load();
-    if (mounted) setState(() => _isInstagramConnected = connected);
   }
 
   @override
@@ -169,44 +144,6 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
     }
   }
 
-  Future<void> _connectInstagram() async {
-    if (_isConnectingInstagram) return;
-    setState(() => _isConnectingInstagram = true);
-    try {
-      final alreadyConnected = _instagramConnection.connected;
-      final connected = await ensureInstagramConnected(
-        context,
-        _instagramConnection,
-      );
-      if (!mounted) return;
-      setState(() => _isInstagramConnected = connected);
-      if (alreadyConnected && connected) {
-        showAuthDemoMessage(context, 'Instagram sudah terhubung.');
-      }
-    } finally {
-      if (mounted) setState(() => _isConnectingInstagram = false);
-    }
-  }
-
-  Future<void> _connectFacebook() async {
-    if (_isConnectingFacebook) return;
-    setState(() => _isConnectingFacebook = true);
-    try {
-      final alreadyConnected = _facebookConnection.connected;
-      final connected = await ensureFacebookConnected(
-        context,
-        _facebookConnection,
-      );
-      if (!mounted) return;
-      setState(() => _isFacebookConnected = connected);
-      if (alreadyConnected && connected) {
-        showAuthDemoMessage(context, 'Facebook sudah terhubung.');
-      }
-    } finally {
-      if (mounted) setState(() => _isConnectingFacebook = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -256,6 +193,7 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                               const Expanded(child: AuthBrand()),
                               if (widget.onSkip != null)
                                 TextButton(
+                                  key: const ValueKey('brand-setup-skip'),
                                   onPressed: _isLoading ? null : _skip,
                                   child: Text(
                                     VibrLocalizations.text(context, 'Lewati'),
@@ -372,34 +310,6 @@ class _BrandSetupScreenState extends State<BrandSetupScreen> {
                             ],
                           ),
                         ),
-                        if (!isEditing) ...[
-                          const SizedBox(height: 16),
-                          _FieldLabel(
-                            'Hubungkan akunmu',
-                            color: primaryTextColor,
-                          ),
-                          const SizedBox(height: 8),
-                          _SocialAccountCard(
-                            actionKey: const ValueKey('instagram-brand-connect'),
-                            icon: Icons.camera_alt_outlined,
-                            name: 'Instagram',
-                            isConnected: _isInstagramConnected,
-                            isLoading: _isConnectingInstagram,
-                            onConnect: _connectInstagram,
-                          ),
-                          const SizedBox(height: 8),
-                          _SocialAccountCard(
-                            actionKey: const ValueKey('facebook-brand-connect'),
-                            icon: Icons.facebook_rounded,
-                            name: VibrLocalizations.text(
-                              context,
-                              'Halaman Facebook',
-                            ),
-                            isConnected: _isFacebookConnected,
-                            isLoading: _isConnectingFacebook,
-                            onConnect: _connectFacebook,
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -516,85 +426,6 @@ class _FieldLabel extends StatelessWidget {
         color: color,
         fontSize: 11,
         fontWeight: FontWeight.w500,
-      ),
-    );
-  }
-}
-
-class _SocialAccountCard extends StatelessWidget {
-  const _SocialAccountCard({
-    required this.actionKey,
-    required this.icon,
-    required this.name,
-    required this.isConnected,
-    required this.isLoading,
-    required this.onConnect,
-  });
-
-  final Key actionKey;
-  final IconData icon;
-  final String name;
-  final bool isConnected;
-  final bool isLoading;
-  final VoidCallback onConnect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 17, color: AppColors.muted),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  VibrLocalizations.text(context, name),
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  VibrLocalizations.text(
-                    context,
-                    isConnected ? 'Terhubung' : 'Belum terhubung',
-                  ),
-                  style: TextStyle(
-                    color: isConnected ? AppColors.teal : AppColors.red,
-                    fontSize: 9,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            key: actionKey,
-            onPressed: onConnect,
-            style: TextButton.styleFrom(
-              minimumSize: Size.zero,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: isLoading
-                ? Text(
-                    VibrLocalizations.text(context, 'Memproses...'),
-                    style: TextStyle(fontSize: 10, color: AppColors.muted),
-                  )
-                : Text(
-                    VibrLocalizations.text(
-                      context,
-                      isConnected ? 'Terhubung' : 'Hubungkan',
-                    ),
-                    style: const TextStyle(fontSize: 10),
-                  ),
-          ),
-        ],
       ),
     );
   }

@@ -17,6 +17,7 @@ class SocialAccount {
     required this.handle,
     this.displayName,
     this.avatarUrl,
+    this.status = 'connected',
   });
 
   final String id;
@@ -24,14 +25,44 @@ class SocialAccount {
   final String handle;
   final String? displayName;
   final String? avatarUrl;
+  final String status;
+
+  bool get isDisconnected => status.toLowerCase() == 'disconnected';
+
+  /// Username atau nama akun yang ditampilkan di UI (mis. @Gezsyx / nama halaman).
+  String get preferredAccountName {
+    final name = displayName?.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    final rawHandle = handle.trim();
+    if (rawHandle.isNotEmpty) return rawHandle;
+    return '';
+  }
 
   factory SocialAccount.fromJson(Map<String, dynamic> json) {
+    String? readText(List<String> keys) {
+      for (final key in keys) {
+        final value = json[key]?.toString().trim();
+        if (value != null && value.isNotEmpty) return value;
+      }
+      return null;
+    }
+
+    final accountName = readText(const ['accountName', 'account_name']);
+    final username = readText(const ['username', 'handle']);
+    final displayName = readText(const ['displayName', 'display_name']);
+    final accountId = readText(const ['accountId', 'account_id']);
+
+    final resolvedHandle = username ?? accountName ?? accountId ?? '';
+    final resolvedDisplayName =
+        displayName ?? accountName ?? username ?? accountId;
+
     return SocialAccount(
-      id: json['id'] as String,
-      platform: json['platform'] as String,
-      handle: (json['handle'] ?? json['username'] ?? '') as String,
-      displayName: json['displayName'] as String?,
-      avatarUrl: json['avatarUrl'] as String?,
+      id: (json['id'] ?? '').toString(),
+      platform: (json['platform'] ?? '').toString().toLowerCase(),
+      handle: resolvedHandle,
+      displayName: resolvedDisplayName,
+      avatarUrl: readText(const ['avatarUrl', 'avatar_url']),
+      status: readText(const ['status'])?.toLowerCase() ?? 'connected',
     );
   }
 }
@@ -90,7 +121,10 @@ class SocialAccountRepository {
   }) async {
     try {
       final accounts = await listForBrand(brandId);
-      return accounts.any((a) => a.platform == platform);
+      final target = platform.toLowerCase();
+      return accounts.any(
+        (a) => a.platform.toLowerCase() == target && !a.isDisconnected,
+      );
     } on ApiException {
       return false;
     }
