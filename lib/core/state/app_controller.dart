@@ -234,6 +234,16 @@ class AppController extends ChangeNotifier {
       status: status,
       format: _formatFromPostType(brief.postType),
       imageUrl: brief.thumbnailUrl,
+      mediaAttachments: [
+        for (final item in brief.media)
+          PostMediaAttachment(
+            id: item.id,
+            url: item.url,
+            thumbnailUrl: item.thumbnailUrl,
+            filename: item.filename,
+            mimeType: item.mimeType,
+          ),
+      ],
       isFromBackend: true,
     );
   }
@@ -252,13 +262,13 @@ class AppController extends ChangeNotifier {
   }
 
   String _formatFromPostType(String? type) {
-    switch (type) {
+    switch (type?.trim().toLowerCase()) {
       case 'story':
-        return 'Story';
+        return 'Cerita';
       case 'reel':
-        return 'Reel';
+        return 'Video pendek';
       default:
-        return 'Gambar 1:1';
+        return 'Postingan';
     }
   }
 

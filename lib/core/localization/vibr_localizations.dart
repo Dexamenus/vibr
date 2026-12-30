@@ -168,6 +168,37 @@ abstract final class VibrLocalizations {
     'Post berhasil diterbitkan.': 'Post published successfully.',
     'Koleksi media kamu siap digunakan.': 'Your media library is ready to use.',
     'Pilih setidaknya satu platform.': 'Select at least one platform.',
+    'Pilih setidaknya satu platform yang sudah terhubung.':
+        'Select at least one connected platform.',
+    'Aturan Posting': 'Posting Rules',
+    'Batas Media Tercapai': 'Media Limit Reached',
+    'Mengerti': 'Got it',
+    'Media': 'Media',
+    'Belum ada media dipilih': 'No media selected',
+    'Unggah hingga 5 gambar atau video dari perangkat maupun koleksi.':
+        'Upload up to 5 images or videos from your device or library.',
+    'Pilih media': 'Select media',
+    'Tambahkan': 'Add',
+    'Pilih dari Pustaka': 'Choose from Library',
+    'Belum ada media di Pustaka.': 'No media in Library yet.',
+    'Unggahan': 'Uploads',
+    'Threads hanya mendukung tipe konten Post/Utas.':
+        'Threads only supports Post/Thread content type.',
+    'Belum ada platform yang terhubung. Hubungkan akun media sosial di Profil → Koneksi terlebih dahulu.':
+        'No connected platforms yet. Connect your social accounts in Profile → Connections first.',
+    'Platform dan tipe konten yang dipilih wajib menyertakan minimal 1 media (gambar atau video).':
+        'The selected platform and content type require at least 1 media item (image or video).',
+    'Ketik atau pakai panah': 'Type or use arrows',
+    'Masukkan jam (00-23) dan menit (00-59).':
+        'Enter hour (00-23) and minute (00-59).',
+    'Jam harus antara 00 dan 23.': 'Hour must be between 00 and 23.',
+    'Menit harus antara 00 dan 59.': 'Minute must be between 00 and 59.',
+    'Waktu tidak boleh sebelum waktu saat ini.':
+        'Time cannot be earlier than the current time.',
+    'Maksimal 5 gambar/media yang dapat diunggah dalam satu jadwal postingan.':
+        'You can upload at most 5 images/media items per scheduled post.',
+    'Tambahkan caption atau minimal 1 media sebelum menerbitkan atau menjadwalkan postingan.':
+        'Add a caption or at least 1 media item before publishing or scheduling.',
     'Gambar yang dipilih tidak dapat dibaca.':
         'The selected image could not be read.',
     'Tidak dapat membuka pemilih gambar.': 'Could not open the image picker.',

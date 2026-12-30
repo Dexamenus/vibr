@@ -18,7 +18,6 @@ import 'features/posts/post_detail_screen.dart';
 import 'features/profile/notifications/notifications_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/posts/published_posts_screen.dart';
-import 'features/schedule/schedule_create_dialog.dart';
 import 'features/schedule/schedule_post_list_screen.dart';
 import 'features/schedule/schedule_screen.dart';
 import 'shared/widgets/app_bottom_navigation.dart';
@@ -375,17 +374,10 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
           initialDate: selectedDate,
           onPostTap: _openPostDetail,
           onPostEdit: _editPost,
-          onCreate: () => _openScheduleCreateDialog(context),
+          onCreate: _openCreate,
         ),
       ),
     );
-  }
-
-  Future<void> _openScheduleCreateDialog(BuildContext ctx) async {
-    final created = await ScheduleCreateDialog.show(ctx);
-    if (!mounted || !created) return;
-    // Trigger re-sync supaya schedule list auto-refresh.
-    await widget.controller.syncFromBackend();
   }
 
   void _openChatbot() {
@@ -448,6 +440,7 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
                     '${_editingPost?.id ?? 'create'}-$_createVersion',
                   ),
                   controller: widget.controller,
+                  active: _selectedIndex == 2,
                   onNavigationSelected: _onNavigationSelected,
                   onPostScheduled: _onPostScheduled,
                   onPostPublished: _onPostPublished,

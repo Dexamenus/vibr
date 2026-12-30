@@ -31,6 +31,22 @@ enum PostScheduleStatus {
   }
 }
 
+class PostScheduleMediaBrief {
+  const PostScheduleMediaBrief({
+    required this.id,
+    required this.url,
+    this.thumbnailUrl,
+    this.filename,
+    this.mimeType,
+  });
+
+  final String id;
+  final String url;
+  final String? thumbnailUrl;
+  final String? filename;
+  final String? mimeType;
+}
+
 class PostScheduleBrief {
   const PostScheduleBrief({
     required this.id,
@@ -43,6 +59,7 @@ class PostScheduleBrief {
     this.thumbnailUrl,
     this.platform,
     this.accountName,
+    this.media = const [],
   });
 
   final String id;
@@ -55,6 +72,7 @@ class PostScheduleBrief {
   final String? thumbnailUrl;
   final String? platform; // 'facebook' | 'instagram' | 'threads'
   final String? accountName;
+  final List<PostScheduleMediaBrief> media;
 
   factory PostScheduleBrief.fromJson(Map<String, dynamic> json) {
     // Backend return 2 shape: brief flat (list endpoint lama) atau full entity
@@ -67,19 +85,32 @@ class PostScheduleBrief {
       captionStr = rawCaption['caption']?.toString();
     }
 
-    // thumbnailUrl: flat atau dari media[0].mediaAsset.url
-    String? thumb = json['thumbnailUrl'] as String?;
-    if (thumb == null) {
-      final media = json['media'];
-      if (media is List && media.isNotEmpty) {
-        final first = media.first;
-        if (first is Map) {
-          final asset = first['mediaAsset'];
-          if (asset is Map) {
-            thumb = (asset['thumbnailUrl'] ?? asset['url'])?.toString();
-          }
-        }
+    // media list + thumbnailUrl: flat atau dari media[].mediaAsset
+    final mediaItems = <PostScheduleMediaBrief>[];
+    final rawMedia = json['media'];
+    if (rawMedia is List) {
+      for (final entry in rawMedia) {
+        if (entry is! Map) continue;
+        final asset = entry['mediaAsset'];
+        if (asset is! Map) continue;
+        final id = asset['id']?.toString() ?? '';
+        final url = (asset['url'] ?? asset['thumbnailUrl'])?.toString() ?? '';
+        if (id.isEmpty && url.isEmpty) continue;
+        mediaItems.add(
+          PostScheduleMediaBrief(
+            id: id,
+            url: url,
+            thumbnailUrl: asset['thumbnailUrl']?.toString(),
+            filename: asset['filename']?.toString(),
+            mimeType: (asset['mimeType'] ?? asset['mime_type'])?.toString(),
+          ),
+        );
       }
+    }
+
+    String? thumb = json['thumbnailUrl'] as String?;
+    if (thumb == null && mediaItems.isNotEmpty) {
+      thumb = mediaItems.first.thumbnailUrl ?? mediaItems.first.url;
     }
 
     // platform & accountName: flat atau dari socialAccount nested
@@ -102,6 +133,7 @@ class PostScheduleBrief {
       thumbnailUrl: thumb,
       platform: platform,
       accountName: accountName,
+      media: mediaItems,
     );
   }
 

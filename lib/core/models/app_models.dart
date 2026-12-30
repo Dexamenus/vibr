@@ -6,6 +6,24 @@ enum PostStatus { scheduled, published, draft, failed }
 
 enum CommentSentiment { positive, question, negative, spam }
 
+class PostMediaAttachment {
+  const PostMediaAttachment({
+    required this.id,
+    required this.url,
+    this.thumbnailUrl,
+    this.filename,
+    this.mimeType,
+    this.bytes,
+  });
+
+  final String id;
+  final String url;
+  final String? thumbnailUrl;
+  final String? filename;
+  final String? mimeType;
+  final Uint8List? bytes;
+}
+
 class SocialPost {
   const SocialPost({
     required this.id,
@@ -14,10 +32,11 @@ class SocialPost {
     required this.scheduledAt,
     required this.status,
     this.platforms = const [],
-    this.format = 'Gambar',
+    this.format = 'Postingan',
     this.imageBytes,
     this.imageName,
     this.imageUrl,
+    this.mediaAttachments = const [],
     this.isFromBackend = false,
   });
 
@@ -31,6 +50,7 @@ class SocialPost {
   final Uint8List? imageBytes;
   final String? imageName;
   final String? imageUrl; // URL remote (dari MinIO) — fallback kalau imageBytes null
+  final List<PostMediaAttachment> mediaAttachments;
   final bool isFromBackend; // true kalau dari syncFromBackend — sembunyikan mock metrics
 
   List<String> get targetPlatforms =>
@@ -46,6 +66,7 @@ class SocialPost {
     Uint8List? imageBytes,
     String? imageName,
     String? imageUrl,
+    List<PostMediaAttachment>? mediaAttachments,
     bool? isFromBackend,
   }) {
     final updatedPlatforms =
@@ -61,6 +82,7 @@ class SocialPost {
       imageBytes: imageBytes ?? this.imageBytes,
       imageName: imageName ?? this.imageName,
       imageUrl: imageUrl ?? this.imageUrl,
+      mediaAttachments: mediaAttachments ?? this.mediaAttachments,
       isFromBackend: isFromBackend ?? this.isFromBackend,
     );
   }
