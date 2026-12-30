@@ -193,9 +193,30 @@ class AppController extends ChangeNotifier {
     try {
       final schedules = await sRepo.list(brandId: brandId);
       final published = await pRepo.list(brandId: brandId);
+
+      // Deduplikasi jadwal dan published-posts berdasarkan schedule id agar
+      // posting yang sudah tayang tidak muncul ganda atau jadi entri kosong.
+      final byId = <String, ({PostScheduleBrief brief, PostStatus fallback})>{};
+      for (final s in schedules) {
+        if (!s.hasRenderableContent) continue;
+        byId[s.id] = (brief: s, fallback: PostStatus.scheduled);
+      }
+      for (final p in published) {
+        if (!p.hasRenderableContent) continue;
+        final existing = byId[p.id];
+        if (existing != null) {
+          byId[p.id] = (
+            brief: existing.brief.mergeWithPublished(p),
+            fallback: PostStatus.published,
+          );
+        } else {
+          byId[p.id] = (brief: p, fallback: PostStatus.published);
+        }
+      }
+
       final combined = <SocialPost>[
-        for (final s in schedules) _briefToSocialPost(s, defaultStatus: PostStatus.scheduled),
-        for (final p in published) _briefToSocialPost(p, defaultStatus: PostStatus.published),
+        for (final entry in byId.values)
+          _briefToSocialPost(entry.brief, defaultStatus: entry.fallback),
       ];
       _posts = combined;
       _syncedFromBackend = true;
@@ -223,6 +244,12 @@ class AppController extends ChangeNotifier {
       PostScheduleStatus.unknown => defaultStatus,
     };
     final platformLabel = _platformLabel(brief.platform);
+    // Untuk posting yang sudah tayang, gunakan publishedAt sebagai waktu utama
+    // agar langsung muncul di riwayat "7 hari terakhir" (meski publishNow
+    // menjadwalkan beberapa detik di depan).
+    final effectiveTimestamp = status == PostStatus.published
+        ? (brief.publishedAt ?? brief.scheduledAt ?? DateTime.now())
+        : (brief.scheduledAt ?? brief.publishedAt ?? DateTime.now());
     return SocialPost(
       id: brief.id,
       caption: brief.caption?.trim().isNotEmpty == true
@@ -230,7 +257,7 @@ class AppController extends ChangeNotifier {
           : brief.title,
       platform: platformLabel,
       platforms: [platformLabel],
-      scheduledAt: brief.scheduledAt ?? brief.publishedAt ?? DateTime.now(),
+      scheduledAt: effectiveTimestamp,
       status: status,
       format: _formatFromPostType(brief.postType),
       imageUrl: brief.thumbnailUrl,
@@ -249,7 +276,7 @@ class AppController extends ChangeNotifier {
   }
 
   String _platformLabel(String? raw) {
-    switch (raw) {
+    switch (raw?.trim().toLowerCase()) {
       case 'facebook':
         return 'Facebook';
       case 'instagram':

@@ -47,9 +47,11 @@ class _PublishedPostsScreenState extends State<PublishedPostsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = DateTime.now();
+    // Beri toleransi 1 menit untuk selisih kecil jam server vs perangkat
+    // saat posting baru saja diterbitkan.
     final posts = widget.controller.publishedPostsBetween(
       now.subtract(const Duration(days: 7)),
-      now,
+      now.add(const Duration(minutes: 1)),
       platform: _selectedPlatform,
     );
     final horizontalPadding = MediaQuery.sizeOf(context).width < 420
@@ -131,6 +133,11 @@ class _PublishedPostsScreenState extends State<PublishedPostsScreen> {
                             context,
                             label: 'Facebook',
                             value: 'Facebook',
+                          ),
+                          _platformFilterChip(
+                            context,
+                            label: 'Threads',
+                            value: 'Threads',
                           ),
                         ],
                       ),

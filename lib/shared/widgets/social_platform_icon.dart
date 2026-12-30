@@ -10,9 +10,10 @@ class SocialPlatformIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (platform) {
-      'Facebook' => Icons.facebook_rounded,
-      'Instagram' => Icons.camera_alt_outlined,
+    final icon = switch (platform.trim().toLowerCase()) {
+      'facebook' => Icons.facebook_rounded,
+      'instagram' => Icons.camera_alt_outlined,
+      'threads' => Icons.alternate_email_rounded,
       _ => Icons.public,
     };
     return Icon(icon, size: size, color: AppColors.muted);

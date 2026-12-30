@@ -60,6 +60,7 @@ class PostScheduleBrief {
     this.platform,
     this.accountName,
     this.media = const [],
+    this.publishedPostId,
   });
 
   final String id;
@@ -73,12 +74,64 @@ class PostScheduleBrief {
   final String? platform; // 'facebook' | 'instagram' | 'threads'
   final String? accountName;
   final List<PostScheduleMediaBrief> media;
+  final String? publishedPostId;
+
+  bool get hasRenderableContent {
+    final hasCaption = (caption?.trim().isNotEmpty ?? false);
+    final hasTitle = title.trim().isNotEmpty;
+    final hasThumb = (thumbnailUrl?.trim().isNotEmpty ?? false);
+    return hasCaption || hasTitle || hasThumb || media.isNotEmpty;
+  }
+
+  PostScheduleBrief mergeWithPublished(PostScheduleBrief published) {
+    final mergedCaption = (caption?.trim().isNotEmpty ?? false)
+        ? caption
+        : published.caption;
+    final mergedTitle = title.trim().isNotEmpty ? title : published.title;
+    final mergedThumb = (thumbnailUrl?.trim().isNotEmpty ?? false)
+        ? thumbnailUrl
+        : published.thumbnailUrl;
+    final mergedPlatform = (platform?.trim().isNotEmpty ?? false)
+        ? platform
+        : published.platform;
+    final mergedAccount = (accountName?.trim().isNotEmpty ?? false)
+        ? accountName
+        : published.accountName;
+    final mergedMedia = media.isNotEmpty ? media : published.media;
+
+    return PostScheduleBrief(
+      id: id,
+      title: mergedTitle,
+      status: PostScheduleStatus.published,
+      postType: postType ?? published.postType,
+      scheduledAt: scheduledAt ?? published.scheduledAt,
+      publishedAt: published.publishedAt ?? publishedAt,
+      caption: mergedCaption,
+      thumbnailUrl: mergedThumb,
+      platform: mergedPlatform,
+      accountName: mergedAccount,
+      media: mergedMedia,
+      publishedPostId: published.publishedPostId ?? publishedPostId,
+    );
+  }
 
   factory PostScheduleBrief.fromJson(Map<String, dynamic> json) {
-    // Backend return 2 shape: brief flat (list endpoint lama) atau full entity
-    // (list endpoint sekarang). caption bisa String atau nested {caption:...}.
+    // Endpoint /brands/:brandId/published-posts membungkus detail jadwal di
+    // dalam field nested `schedule` ({ id, publishedAt, schedule: { ... } }).
+    // Unwrap agar platform (termasuk Threads), caption, media, dan schedule.id
+    // terbaca utuh dan tidak menghasilkan duplikat kosong.
+    final nestedSchedule = json['schedule'];
+    final source = nestedSchedule is Map
+        ? Map<String, dynamic>.from(nestedSchedule)
+        : json;
+    final publishedPostId = nestedSchedule is Map
+        ? json['id']?.toString()
+        : null;
+
+    // Backend return 2 shape: brief flat (toScheduleBrief) atau full entity
+    // (list schedules). caption bisa String atau nested {caption:...}.
     String? captionStr;
-    final rawCaption = json['caption'];
+    final rawCaption = source['caption'] ?? json['caption'];
     if (rawCaption is String) {
       captionStr = rawCaption;
     } else if (rawCaption is Map) {
@@ -87,7 +140,7 @@ class PostScheduleBrief {
 
     // media list + thumbnailUrl: flat atau dari media[].mediaAsset
     final mediaItems = <PostScheduleMediaBrief>[];
-    final rawMedia = json['media'];
+    final rawMedia = source['media'] ?? json['media'];
     if (rawMedia is List) {
       for (final entry in rawMedia) {
         if (entry is! Map) continue;
@@ -108,32 +161,46 @@ class PostScheduleBrief {
       }
     }
 
-    String? thumb = json['thumbnailUrl'] as String?;
-    if (thumb == null && mediaItems.isNotEmpty) {
+    String? thumb =
+        (source['thumbnailUrl'] ?? json['thumbnailUrl'])?.toString();
+    if ((thumb == null || thumb.isEmpty) && mediaItems.isNotEmpty) {
       thumb = mediaItems.first.thumbnailUrl ?? mediaItems.first.url;
     }
 
     // platform & accountName: flat atau dari socialAccount nested
-    String? platform = json['platform'] as String?;
-    String? accountName = json['accountName'] as String?;
-    final socialAccount = json['socialAccount'];
+    String? platform = (source['platform'] ?? json['platform'])?.toString();
+    String? accountName =
+        (source['accountName'] ?? json['accountName'])?.toString();
+    final socialAccount = source['socialAccount'] ?? json['socialAccount'];
     if (socialAccount is Map) {
       platform ??= socialAccount['platform']?.toString();
       accountName ??= socialAccount['accountName']?.toString();
     }
 
+    final resolvedId =
+        (source['id'] ?? json['id'] ?? '').toString();
+    final resolvedStatus = nestedSchedule is Map && source['status'] == null
+        ? PostScheduleStatus.published
+        : PostScheduleStatus.parse(
+            (source['status'] ?? json['status'])?.toString(),
+          );
+    final resolvedPublishedAt =
+        _parseDate(json['publishedAt']) ?? _parseDate(source['publishedAt']);
+
     return PostScheduleBrief(
-      id: json['id'] as String,
-      title: (json['title'] ?? '') as String,
-      status: PostScheduleStatus.parse(json['status']?.toString()),
-      postType: json['postType'] as String?,
-      scheduledAt: _parseDate(json['scheduledAt']),
-      publishedAt: _parseDate(json['publishedAt']),
+      id: resolvedId,
+      title: (source['title'] ?? json['title'] ?? '').toString(),
+      status: resolvedStatus,
+      postType: (source['postType'] ?? json['postType'])?.toString(),
+      scheduledAt:
+          _parseDate(source['scheduledAt']) ?? _parseDate(json['scheduledAt']),
+      publishedAt: resolvedPublishedAt,
       caption: captionStr,
       thumbnailUrl: thumb,
-      platform: platform,
+      platform: platform?.trim().toLowerCase(),
       accountName: accountName,
       media: mediaItems,
+      publishedPostId: publishedPostId,
     );
   }
 
