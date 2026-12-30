@@ -249,6 +249,24 @@ void main() {
     expect(find.textContaining('Halo kak'), findsNothing);
   });
 
+  testWidgets('komentar netral dan stiker tampil dan bisa disaring', (
+    tester,
+  ) async {
+    repository.items = [
+      _comment('1', '@naya', 'Harganya berapa?', 'question'),
+      _comment('2', '@ani', InsightsComment.mediaMessage, 'neutral'),
+    ];
+    await open(tester);
+    await tester.tap(find.text('Komentar').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Netral'), findsOneWidget);
+    await tester.tap(find.text('Netral 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('[Stiker atau gambar]'), findsOneWidget);
+    expect(find.text('@naya'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('tidak ada komentar', (tester) async {
     repository.items = [];
     await open(tester);

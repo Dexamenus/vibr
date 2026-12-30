@@ -53,6 +53,7 @@ class _CommentsTabState extends State<CommentsTab> {
         'Positive' => comment.sentiment == InsightsSentiment.positive,
         'Questions' => comment.sentiment == InsightsSentiment.question,
         'Negative' => comment.sentiment == InsightsSentiment.negative,
+        'Neutral' => comment.sentiment == InsightsSentiment.neutral,
         _ => true,
       };
       return sentimentMatches &&
@@ -103,6 +104,12 @@ class _CommentsTabState extends State<CommentsTab> {
                 count: _countFor(InsightsSentiment.negative),
                 selected: _commentFilter == 'Negative',
                 onTap: () => setState(() => _commentFilter = 'Negative'),
+              ),
+              _CommentFilterChip(
+                label: VibrLocalizations.text(context, 'Netral'),
+                count: _countFor(InsightsSentiment.neutral),
+                selected: _commentFilter == 'Neutral',
+                onTap: () => setState(() => _commentFilter = 'Neutral'),
               ),
             ],
           ),

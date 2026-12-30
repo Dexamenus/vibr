@@ -257,6 +257,8 @@ abstract final class VibrLocalizations {
     'Positif': 'Positive',
     'Pertanyaan': 'Questions',
     'Negatif': 'Negative',
+    'Netral': 'Neutral',
+    '[Stiker atau gambar]': '[Sticker or image]',
     'Reply again': 'Reply again',
     'Mark as resolved': 'Mark as resolved',
     'You replied:': 'You replied:',

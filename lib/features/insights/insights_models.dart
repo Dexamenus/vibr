@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum InsightsSentiment { positive, question, negative }
+enum InsightsSentiment { positive, question, negative, neutral }
 
 /// Nama platform dari server ('instagram') menjadi nama tampilan.
 String platformLabel(Object? raw) => switch (raw?.toString()) {
@@ -57,6 +57,11 @@ class InsightsComment {
     );
   }
 
+  /// Teks dari server untuk komentar yang hanya berisi stiker atau gambar.
+  static const mediaMessage = '[Stiker atau gambar]';
+
+  bool get isMedia => message == mediaMessage;
+
   String get initials {
     final letters = handle.replaceAll(RegExp(r'[^A-Za-z0-9 ]'), '').trim();
     if (letters.isEmpty) return '?';
@@ -71,6 +76,7 @@ class InsightsComment {
     InsightsSentiment.positive => const Color(0xFF00D6A5),
     InsightsSentiment.question => const Color(0xFFFFB648),
     InsightsSentiment.negative => const Color(0xFFFF5268),
+    InsightsSentiment.neutral => const Color(0xFF6FA8FF),
     null => const Color(0xFF8E8C99),
   };
 
@@ -78,6 +84,7 @@ class InsightsComment {
     InsightsSentiment.positive => 'Positif',
     InsightsSentiment.question => 'Pertanyaan',
     InsightsSentiment.negative => 'Negatif',
+    InsightsSentiment.neutral => 'Netral',
     null => 'Belum dianalisis',
   };
 

@@ -281,8 +281,14 @@ class _CommentCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            comment.message,
-            style: const TextStyle(fontSize: 14, height: 1.55),
+            comment.isMedia
+                ? VibrLocalizations.text(context, comment.message)
+                : comment.message,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.55,
+              fontStyle: comment.isMedia ? FontStyle.italic : null,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
