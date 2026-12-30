@@ -9,6 +9,7 @@ import '../../core/models/app_models.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/timezone_helper.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/show_demo_message.dart';
@@ -55,6 +56,8 @@ class _CreateScreenState extends State<CreateScreen> {
       '#IdeSegar #Desain';
 
   late final TextEditingController _captionController;
+  late final FocusNode _captionFocusNode;
+  bool _captionExpanded = false;
   String _defaultCaption = _sampleCaption;
   late DateTime _scheduledAt;
   late String _format;
@@ -73,7 +76,8 @@ class _CreateScreenState extends State<CreateScreen> {
     final post = widget.initialPost;
     _captionController = TextEditingController(
       text: post?.caption ?? _sampleCaption,
-    );
+    )..addListener(_onCaptionChanged);
+    _captionFocusNode = FocusNode()..addListener(_onCaptionFocusChanged);
     _format = switch (post?.format ?? 'Postingan') {
       'Post' => 'Postingan',
       'Story' => 'Cerita',
@@ -108,8 +112,35 @@ class _CreateScreenState extends State<CreateScreen> {
 
   @override
   void dispose() {
+    _captionController.removeListener(_onCaptionChanged);
     _captionController.dispose();
+    _captionFocusNode.removeListener(_onCaptionFocusChanged);
+    _captionFocusNode.dispose();
     super.dispose();
+  }
+
+  void _onCaptionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onCaptionFocusChanged() {
+    if (!mounted) return;
+    if (_captionFocusNode.hasFocus && !_captionExpanded) {
+      setState(() => _captionExpanded = true);
+    }
+  }
+
+  Future<void> _openExpandedCaptionEditor() async {
+    _captionFocusNode.unfocus();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _CaptionEditorSheet(controller: _captionController),
+    );
   }
 
   void _togglePlatform(String platform) {
@@ -118,48 +149,89 @@ class _CreateScreenState extends State<CreateScreen> {
     });
   }
 
-  Future<void> _showSchedulePrompt() async {
-    if (widget.initialPost case final post?) {
-      if (_platforms.isEmpty) {
-        showDemoMessage(context, 'Pilih setidaknya satu platform.');
-        return;
-      }
-      if (post.isFromBackend) {
-        await _updateOnBackend(post);
-        return;
-      }
-      widget.controller.updatePost(
-        post.copyWith(
-          caption: _captionController.text.trim(),
-          platform: _platforms.first,
-          platforms: _platforms.toList(),
-          scheduledAt: _scheduledAt,
-          format: _format,
-          imageBytes: _imageBytes,
-          imageName: _imageName,
-        ),
-      );
-      widget.onPostUpdated(_scheduledAt);
-      return;
-    }
-
-    final action = await showDialog<_PublishAction>(
-      context: context,
-      builder: (context) => const _PublishOptionsDialog(),
-    );
-    if (!mounted || action == null) return;
-
+  Future<void> _handleCreatePostNow() async {
     if (_platforms.isEmpty) {
       showDemoMessage(context, 'Pilih setidaknya satu platform.');
       return;
     }
-
-    final publishNow = action == _PublishAction.postNow;
-    await _publishToBackend(publishNow: publishNow);
+    await _publishToBackend(publishNow: true);
   }
 
-  // Simpan perubahan jadwal yang sudah ada di server.
-  Future<void> _updateOnBackend(SocialPost post) async {
+  Future<void> _handleCreateSchedule() async {
+    if (_platforms.isEmpty) {
+      showDemoMessage(context, 'Pilih setidaknya satu platform.');
+      return;
+    }
+    final selectedDateTime = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => _DateTimePickerDialog(
+        initialDateTime: _scheduledAt,
+        title: 'Pilih jadwal publikasi',
+        confirmLabel: 'Jadwalkan',
+      ),
+    );
+    if (!mounted || selectedDateTime == null) return;
+
+    setState(() => _scheduledAt = selectedDateTime);
+    await _publishToBackend(publishNow: false);
+  }
+
+  Future<void> _handleEditSave() async {
+    final post = widget.initialPost;
+    if (post == null) return;
+    if (_platforms.isEmpty) {
+      showDemoMessage(context, 'Pilih setidaknya satu platform.');
+      return;
+    }
+    if (post.isFromBackend) {
+      await _updateOnBackend(post);
+      return;
+    }
+    widget.controller.updatePost(
+      post.copyWith(
+        caption: _captionController.text.trim(),
+        platform: _platforms.first,
+        platforms: _platforms.toList(),
+        scheduledAt: _scheduledAt,
+        format: _format,
+        imageBytes: _imageBytes,
+        imageName: _imageName,
+      ),
+    );
+    widget.onPostUpdated(_scheduledAt);
+  }
+
+  Future<void> _handleEditPostNow() async {
+    final post = widget.initialPost;
+    if (post == null) return;
+    if (_platforms.isEmpty) {
+      showDemoMessage(context, 'Pilih setidaknya satu platform.');
+      return;
+    }
+    if (post.isFromBackend) {
+      await _updateOnBackend(post, publishNow: true);
+      return;
+    }
+    final now = DateTime.now();
+    final updated = post.copyWith(
+      caption: _captionController.text.trim(),
+      platform: _platforms.first,
+      platforms: _platforms.toList(),
+      scheduledAt: now,
+      status: PostStatus.published,
+      format: _format,
+      imageBytes: _imageBytes,
+      imageName: _imageName,
+    );
+    widget.controller.updatePost(updated);
+    widget.onPostPublished(updated);
+  }
+
+  // Simpan perubahan jadwal yang sudah ada di server (opsional langsung terbitkan).
+  Future<void> _updateOnBackend(
+    SocialPost post, {
+    bool publishNow = false,
+  }) async {
     if (_saving) return;
     if (_platforms.length > 1) {
       showDemoMessage(
@@ -173,7 +245,10 @@ class _CreateScreenState extends State<CreateScreen> {
     if (!mounted || brandId == null || brandId.isEmpty || _saving) return;
 
     _saving = true;
-    showTopToast(context, message: 'Menyimpan...');
+    showTopToast(
+      context,
+      message: publishNow ? 'Memposting...' : 'Menyimpan...',
+    );
     final accountRepo = SocialAccountRepository();
     final scheduleRepo = ScheduleRepository();
     final mediaRepo = MediaRepository();
@@ -204,24 +279,50 @@ class _CreateScreenState extends State<CreateScreen> {
         );
       }
       final caption = _captionController.text.trim();
+      final effectiveScheduledAt = publishNow
+          ? DateTime.now().add(const Duration(minutes: 5))
+          : _scheduledAt;
       await scheduleRepo.update(
         post.id,
         title: _titleFrom(caption),
         caption: caption,
-        scheduledAt: _scheduledAt,
+        scheduledAt: effectiveScheduledAt,
         postType: _formatToPostType(_format),
         socialAccountId: accountId,
         mediaAssetIds: _cachedUpload == null ? null : [_cachedUpload!.id],
       );
+      if (publishNow) {
+        await scheduleRepo.publishNow(post.id);
+      }
       await widget.controller.syncFromBackend();
       if (!mounted) return;
-      showTopToast(context, message: 'Perubahan jadwal disimpan.');
-      widget.onPostUpdated(_scheduledAt);
+      if (publishNow) {
+        showTopToast(
+          context,
+          title: 'Terkirim',
+          message: 'Post berhasil diterbitkan.',
+        );
+        widget.onPostPublished(
+          post.copyWith(
+            caption: caption,
+            platform: platform,
+            platforms: _platforms.toList(),
+            scheduledAt: DateTime.now(),
+            status: PostStatus.published,
+            format: _format,
+            imageBytes: _imageBytes,
+            imageName: _imageName,
+          ),
+        );
+      } else {
+        showTopToast(context, message: 'Perubahan jadwal disimpan.');
+        widget.onPostUpdated(_scheduledAt);
+      }
     } catch (error) {
       if (!mounted) return;
       showTopToast(
         context,
-        title: 'Perubahan gagal disimpan',
+        title: publishNow ? 'Gagal publish' : 'Perubahan gagal disimpan',
         message: error is ApiException ? error.message : '$error',
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
@@ -336,7 +437,7 @@ class _CreateScreenState extends State<CreateScreen> {
         title: publishNow ? 'Terkirim' : 'Dijadwalkan',
         message: publishNow
             ? 'Post berhasil publish ke ${targets.length} platform.'
-            : 'Post dijadwalkan di ${_scheduledAt.toLocal()}.',
+            : 'Post dijadwalkan pada ${DateFormat('EEE, d MMM yyyy · HH.mm', Localizations.localeOf(context).toString()).format(_scheduledAt)} (${formatTimeZoneLabel(_scheduledAt)}).',
       );
       if (publishNow) {
         widget.onPostPublished(SocialPost(
@@ -673,59 +774,135 @@ class _CreateScreenState extends State<CreateScreen> {
                           ),
                           const SizedBox(height: 16),
                           _buildPlatformPicker(),
-                          const SizedBox(height: 16),
-                          Divider(
-                            height: 1,
-                            color: Theme.of(context).dividerColor,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildDateTimeSelector(),
+                          if (widget.initialPost != null) ...[
+                            const SizedBox(height: 16),
+                            Divider(
+                              height: 1,
+                              color: Theme.of(context).dividerColor,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildDateTimeSelector(),
+                          ],
                         ],
                       ),
                     ),
                     const SizedBox(height: 18),
                     if (widget.initialPost == null)
-                      PrimaryButton(
-                        label: VibrLocalizations.text(context, 'Jadwalkan'),
-                        icon: Icons.calendar_month_rounded,
-                        onPressed: _showSchedulePrompt,
-                      )
-                    else
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 54,
-                              child: OutlinedButton(
-                                key: const ValueKey('cancel-edit-post'),
-                                onPressed: () => widget.onNavigationSelected(1),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                  side: BorderSide(
-                                    color: Theme.of(context).dividerColor,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
+                          PrimaryButton(
+                            key: const ValueKey('create-post-now'),
+                            label: VibrLocalizations.text(
+                              context,
+                              'Terbitkan sekarang',
+                            ),
+                            icon: Icons.send_rounded,
+                            onPressed: _handleCreatePostNow,
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey('create-schedule'),
+                              onPressed: _handleCreateSchedule,
+                              icon: const Icon(
+                                Icons.calendar_month_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                VibrLocalizations.text(context, 'Jadwalkan'),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface,
+                                side: BorderSide(
+                                  color: Theme.of(context).dividerColor,
                                 ),
-                                child: Text(
-                                  VibrLocalizations.text(context, 'Batal'),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: PrimaryButton(
-                              label: VibrLocalizations.text(
-                                context,
-                                'Simpan perubahan',
+                        ],
+                      )
+                    else
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.initialPost!.status !=
+                              PostStatus.published) ...[
+                            SizedBox(
+                              height: 52,
+                              child: FilledButton.icon(
+                                key: const ValueKey('edit-post-now'),
+                                onPressed: _handleEditPostNow,
+                                icon: const Icon(
+                                  Icons.send_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  VibrLocalizations.text(
+                                    context,
+                                    'Terbitkan sekarang',
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.teal,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                              icon: Icons.save_outlined,
-                              onPressed: _showSchedulePrompt,
                             ),
+                            const SizedBox(height: 10),
+                          ],
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 54,
+                                  child: OutlinedButton(
+                                    key: const ValueKey('cancel-edit-post'),
+                                    onPressed: () =>
+                                        widget.onNavigationSelected(1),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                      side: BorderSide(
+                                        color: Theme.of(context).dividerColor,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      VibrLocalizations.text(context, 'Batal'),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: PrimaryButton(
+                                  key: const ValueKey('save-edit-post'),
+                                  label: VibrLocalizations.text(
+                                    context,
+                                    'Simpan perubahan',
+                                  ),
+                                  icon: Icons.save_outlined,
+                                  onPressed: _handleEditSave,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -766,11 +943,11 @@ class _CreateScreenState extends State<CreateScreen> {
           isEditing
               ? VibrLocalizations.text(
                   context,
-                  'Perbarui media, caption, dan waktu publikasi.',
+                  'Perbarui media, caption, jadwal, atau terbitkan sekarang.',
                 )
               : VibrLocalizations.text(
                   context,
-                  'Siapkan media, caption, dan waktu publikasi.',
+                  'Siapkan media, caption, lalu pilih terbitkan sekarang atau jadwalkan.',
                 ),
           style: theme.textTheme.bodyMedium,
         ),
@@ -838,35 +1015,96 @@ class _CreateScreenState extends State<CreateScreen> {
 
   Widget _buildCaptionField() {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          VibrLocalizations.text(context, 'Caption · Ketuk untuk mengedit'),
-          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                VibrLocalizations.text(context, 'Caption · Ketuk untuk mengedit'),
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+              ),
+            ),
+            Text(
+              '${_captionController.text.length}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            if (_captionExpanded) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                key: const ValueKey('collapse-caption-button'),
+                tooltip: VibrLocalizations.text(context, 'Kecilkan'),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.unfold_less_rounded,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+                onPressed: () {
+                  _captionFocusNode.unfocus();
+                  setState(() => _captionExpanded = false);
+                },
+              ),
+            ],
+            const SizedBox(width: 2),
+            IconButton(
+              key: const ValueKey('expand-caption-button'),
+              tooltip: VibrLocalizations.text(context, 'Perbesar caption'),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.open_in_full_rounded,
+                size: 17,
+                color: colors.primary,
+              ),
+              onPressed: _openExpandedCaptionEditor,
+            ),
+          ],
         ),
         const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('caption-field'),
-          controller: _captionController,
-          minLines: 3,
-          maxLines: 5,
-          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 12, height: 1.4),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: theme.colorScheme.surface,
-            contentPadding: const EdgeInsets.all(14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: theme.dividerColor),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: TextField(
+            key: const ValueKey('caption-field'),
+            controller: _captionController,
+            focusNode: _captionFocusNode,
+            minLines: _captionExpanded ? 10 : 4,
+            maxLines: _captionExpanded ? 16 : 5,
+            onTap: () {
+              if (!_captionExpanded) {
+                setState(() => _captionExpanded = true);
+              }
+            },
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontSize: _captionExpanded ? 13.5 : 12.5,
+              height: 1.5,
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: theme.dividerColor),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: AppColors.accent),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: colors.surface,
+              contentPadding: const EdgeInsets.all(14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: theme.dividerColor),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: theme.dividerColor),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: AppColors.accent),
+              ),
             ),
           ),
         ),
@@ -958,7 +1196,8 @@ class _CreateScreenState extends State<CreateScreen> {
               ),
             ),
             Text(
-              VibrLocalizations.text(context, 'WIB (UTC+7)'),
+              formatTimeZoneLabel(_scheduledAt),
+              key: const ValueKey('schedule-timezone-label'),
               style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
             ),
           ],

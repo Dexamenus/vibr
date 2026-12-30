@@ -1,176 +1,119 @@
 part of 'create_screen.dart';
 
-enum _PublishAction { postNow, schedule }
+class _CaptionEditorSheet extends StatefulWidget {
+  const _CaptionEditorSheet({required this.controller});
 
-class _CaptionPromptDialog extends StatefulWidget {
-  const _CaptionPromptDialog();
+  final TextEditingController controller;
 
   @override
-  State<_CaptionPromptDialog> createState() => _CaptionPromptDialogState();
+  State<_CaptionEditorSheet> createState() => _CaptionEditorSheetState();
 }
 
-class _CaptionPromptDialogState extends State<_CaptionPromptDialog> {
-  final TextEditingController _controller = TextEditingController();
-  String? _error;
+class _CaptionEditorSheetState extends State<_CaptionEditorSheet> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onChanged);
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    widget.controller.removeListener(_onChanged);
     super.dispose();
   }
 
-  void _submit() {
-    final prompt = _controller.text.trim();
-    if (prompt.isEmpty) {
-      setState(
-        () => _error = VibrLocalizations.text(
-          context,
-          'Masukkan topik atau ide untuk melanjutkan.',
-        ),
-      );
-      return;
-    }
-    Navigator.of(context).pop(prompt);
+  void _onChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Dialog(
-      backgroundColor: theme.colorScheme.surfaceContainerHighest,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              VibrLocalizations.text(context, 'Jelaskan ide caption'),
-              style: TextStyle(
-                color: theme.colorScheme.onSurface,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              VibrLocalizations.text(
-                context,
-                'Caption ini ingin membahas apa?',
-              ),
-              style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              key: const ValueKey('caption-prompt-field'),
-              controller: _controller,
-              autofocus: true,
-              minLines: 3,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              style: theme.textTheme.bodyLarge?.copyWith(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: VibrLocalizations.text(
-                  context,
-                  'Contoh: koleksi musim semi terbaru',
-                ),
-                errorText: _error,
-                filled: true,
-                fillColor: theme.colorScheme.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.dividerColor),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.dividerColor),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(VibrLocalizations.text(context, 'Batal')),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  key: const ValueKey('generate-from-prompt'),
-                  onPressed: _submit,
-                  child: Text(VibrLocalizations.text(context, 'Buat')),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final screenHeight = MediaQuery.of(context).size.height;
 
-class _PublishOptionsDialog extends StatelessWidget {
-  const _PublishOptionsDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Dialog(
-      backgroundColor: theme.colorScheme.surfaceContainerHighest,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SizedBox(
+        height: (screenHeight * 0.72).clamp(320.0, 680.0),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    VibrLocalizations.text(
+            Container(
+              margin: const EdgeInsets.only(top: 10),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.dividerColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          VibrLocalizations.text(context, 'Edit Caption'),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          '${widget.controller.text.length} ${VibrLocalizations.text(context, 'karakter')}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    key: const ValueKey('close-expanded-caption'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(VibrLocalizations.text(context, 'Selesai')),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: theme.dividerColor),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  key: const ValueKey('expanded-caption-field'),
+                  controller: widget.controller,
+                  autofocus: true,
+                  expands: true,
+                  minLines: null,
+                  maxLines: null,
+                  textAlignVertical: TextAlignVertical.top,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: 14.5,
+                    height: 1.55,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: VibrLocalizations.text(
                       context,
-                      'Terbitkan sekarang atau jadwalkan?',
+                      'Caption · Ketuk untuk mengedit',
                     ),
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                    filled: true,
+                    fillColor: theme.colorScheme.surface,
+                    contentPadding: const EdgeInsets.all(16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: theme.dividerColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: theme.dividerColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: AppColors.accent),
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  tooltip: VibrLocalizations.text(context, 'Tutup'),
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.cancel_outlined, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            PrimaryButton(
-              label: VibrLocalizations.text(context, 'Terbitkan sekarang'),
-              showIcon: false,
-              onPressed: () => Navigator.pop(context, _PublishAction.postNow),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton(
-                onPressed: () =>
-                    Navigator.pop(context, _PublishAction.schedule),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.colorScheme.onSurface,
-                  side: BorderSide(color: theme.dividerColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(VibrLocalizations.text(context, 'Jadwalkan')),
               ),
             ),
           ],

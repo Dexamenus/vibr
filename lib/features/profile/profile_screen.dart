@@ -12,6 +12,7 @@ import '../auth/auth_flow.dart';
 import '../auth/auth_repository.dart';
 import '../auth/brand_setup_screen.dart';
 import '../brands/brand_repository.dart';
+import '../notifications/notification_center_controller.dart';
 import 'delete_account_dialog.dart';
 import 'profile_photo.dart';
 
@@ -26,6 +27,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.controller,
+    this.notificationController,
     this.onBack,
     required this.onSignOut,
     required this.themeMode,
@@ -37,6 +39,7 @@ class ProfileScreen extends StatelessWidget {
   });
 
   final AppController controller;
+  final NotificationCenterController? notificationController;
   final VoidCallback? onBack;
   final Future<void> Function() onSignOut;
   final ThemeMode themeMode;
@@ -364,20 +367,52 @@ class ProfileScreen extends StatelessWidget {
                       );
                     },
                   ),
-                  _buildMenuItem(
-                    context: context,
-                    icon: Icons.notifications_none_outlined,
-                    title: t('Notifikasi'),
-                    value: t('Posting Aktif / Komentar Nonaktif'),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const NotificationsScreen(),
-                        ),
-                      );
-                    },
-                  ),
+                  if (notificationController != null)
+                    ListenableBuilder(
+                      listenable: notificationController!,
+                      builder: (context, _) {
+                        final pubStatus =
+                            notificationController!.publishingAlertsEnabled
+                            ? t('Aktif')
+                            : t('Nonaktif');
+                        final comStatus =
+                            notificationController!.commentAlertsEnabled
+                            ? t('Aktif')
+                            : t('Nonaktif');
+                        return _buildMenuItem(
+                          context: context,
+                          icon: Icons.notifications_none_outlined,
+                          title: t('Notifikasi'),
+                          value:
+                              '${t('Post')} $pubStatus / ${t('Komentar')} $comStatus',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => NotificationsScreen(
+                                  controller: notificationController,
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    )
+                  else
+                    _buildMenuItem(
+                      context: context,
+                      icon: Icons.notifications_none_outlined,
+                      title: t('Notifikasi'),
+                      value: t('Posting Aktif / Komentar Nonaktif'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const NotificationsScreen(),
+                          ),
+                        );
+                      },
+                    ),
                   _buildMenuItem(
                     context: context,
                     icon: Icons.calendar_today_outlined,

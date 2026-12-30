@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1081461720790",
+    "project_id": "vibr-74dbf",
+    "storage_bucket": "vibr-74dbf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1081461720790:android:f0c8711a338ef85f946b77",
+        "android_client_info": {
+          "package_name": "id.ac.harkatnegeri.vibr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDoQoXQ9FE7M-1By8XEnBUsmsSo7Fdz-vQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

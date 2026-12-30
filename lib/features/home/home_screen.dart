@@ -32,6 +32,8 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenInsightsOverview,
     this.onOpenInsightsComments,
     required this.onOpenProfile,
+    this.onOpenNotifications,
+    this.unreadNotifications = 0,
     this.onNavigationSelected,
     this.onOpenSchedule,
     this.onPostTap,
@@ -45,6 +47,8 @@ class HomeScreen extends StatefulWidget {
   // null = kartu komentar tidak bisa ditekan.
   final VoidCallback? onOpenInsightsComments;
   final VoidCallback onOpenProfile;
+  final VoidCallback? onOpenNotifications;
+  final int unreadNotifications;
   final ValueChanged<int>? onNavigationSelected;
   final VoidCallback? onOpenSchedule;
   final ValueChanged<SocialPost>? onPostTap;
@@ -261,6 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               : headerGreetingOverride,
                           initials: profileInitials(userName ?? ''),
                           onAvatarTap: widget.onOpenProfile,
+                          onNotificationsTap: widget.onOpenNotifications,
+                          unreadNotifications: widget.unreadNotifications,
                         );
                       },
                     ),
@@ -385,6 +391,8 @@ class _Header extends StatelessWidget {
     required this.now,
     required this.initials,
     required this.onAvatarTap,
+    this.onNotificationsTap,
+    this.unreadNotifications = 0,
     this.greetingOverride,
   });
 
@@ -392,6 +400,8 @@ class _Header extends StatelessWidget {
   final DateTime now;
   final String initials;
   final VoidCallback onAvatarTap;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotifications;
   // Kalau diisi (mis. dari backend), pakai ini; kalau null, hitung dari jam.
   final String? greetingOverride;
 
@@ -435,6 +445,65 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
+        if (onNotificationsTap != null) ...[
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                key: const ValueKey('home-notifications-button'),
+                tooltip: VibrLocalizations.text(context, 'Notifikasi'),
+                onPressed: onNotificationsTap,
+                style: IconButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  side: BorderSide(color: Theme.of(context).dividerColor),
+                  fixedSize: const Size(40, 40),
+                ),
+                icon: Icon(
+                  unreadNotifications > 0
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_none_outlined,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              if (unreadNotifications > 0)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: IgnorePointer(
+                    child: Container(
+                      key: const ValueKey('home-notifications-badge'),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.red,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        unreadNotifications > 99
+                            ? '99+'
+                            : '$unreadNotifications',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 8),
+        ],
         // Avatar akun yang login (foto / inisial), sama dengan halaman Profil.
         Semantics(
           button: true,

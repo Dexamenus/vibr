@@ -12,13 +12,17 @@ import 'features/chatbot/chatbot_screen.dart';
 import 'features/create/create_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/insights/insights_screen.dart';
+import 'features/notifications/notification_center_controller.dart';
+import 'features/notifications/notification_repository.dart';
 import 'features/posts/post_detail_screen.dart';
+import 'features/profile/notifications/notifications_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/posts/published_posts_screen.dart';
 import 'features/schedule/schedule_create_dialog.dart';
 import 'features/schedule/schedule_post_list_screen.dart';
 import 'features/schedule/schedule_screen.dart';
 import 'shared/widgets/app_bottom_navigation.dart';
+import 'shared/widgets/top_toast.dart';
 
 class VibrApp extends StatefulWidget {
   const VibrApp({super.key});
@@ -212,18 +216,68 @@ class _VibrHome extends StatefulWidget {
   State<_VibrHome> createState() => _VibrHomeState();
 }
 
-class _VibrHomeState extends State<_VibrHome> {
+class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   InsightsTab _insightsTab = InsightsTab.overview;
   int _scheduleVersion = 0;
   int _createVersion = 0;
   DateTime? _selectedScheduleDate;
   SocialPost? _editingPost;
+  late final NotificationCenterController _notificationController =
+      NotificationCenterController(
+        onNewPublishingAlert: _handleNewPublishingAlert,
+      );
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.controller.user == null) widget.controller.loadUser();
+    _notificationController.init();
+    _notificationController.startPolling();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _notificationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _notificationController.refresh(emitAlertsForNew: true);
+    }
+  }
+
+  void _handleNewPublishingAlert(AppNotification notification) {
+    if (!mounted) return;
+    showTopToast(
+      context,
+      title: notification.title,
+      message: notification.message,
+      icon: notification.isFailure
+          ? Icons.error_outline_rounded
+          : Icons.check_circle_outline_rounded,
+      iconColor: notification.isFailure ? AppColors.red : AppColors.teal,
+      duration: const Duration(seconds: 4),
+    );
+    widget.controller.syncFromBackend();
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            NotificationsScreen(controller: _notificationController),
+      ),
+    );
+  }
+
+  Future<void> _handleSignOut() async {
+    await _notificationController.unregisterDeviceToken();
+    await widget.onSignOut();
   }
 
   void _onNavigationSelected(int index) {
@@ -260,6 +314,7 @@ class _VibrHomeState extends State<_VibrHome> {
       _selectedIndex = 1;
       _editingPost = null;
     });
+    _notificationController.refresh(emitAlertsForNew: true);
   }
 
   void _onPostPublished(SocialPost post) {
@@ -270,6 +325,7 @@ class _VibrHomeState extends State<_VibrHome> {
       _selectedIndex = 1;
       _editingPost = null;
     });
+    _notificationController.refresh(emitAlertsForNew: true);
     _openPostDetail(post);
   }
 
@@ -352,19 +408,24 @@ class _VibrHomeState extends State<_VibrHome> {
             child: IndexedStack(
               index: _selectedIndex,
               children: [
-                HomeScreen(
-                  controller: widget.controller,
-                  onOpenScheduleList: () => _openScheduleList(),
-                  onOpenPublishedPosts: _openPublishedPosts,
-                  onOpenInsightsOverview: () =>
-                      _openInsights(InsightsTab.overview),
-                  onOpenInsightsComments: () =>
-                      _openInsights(InsightsTab.comments),
-                  onOpenProfile: () => _onNavigationSelected(4),
-                  showBottomNavigation: false,
-                  onNavigationSelected: _onNavigationSelected,
-                  onOpenSchedule: () => _onNavigationSelected(1),
-                  onPostTap: _openPostDetail,
+                ListenableBuilder(
+                  listenable: _notificationController,
+                  builder: (context, _) => HomeScreen(
+                    controller: widget.controller,
+                    onOpenScheduleList: () => _openScheduleList(),
+                    onOpenPublishedPosts: _openPublishedPosts,
+                    onOpenInsightsOverview: () =>
+                        _openInsights(InsightsTab.overview),
+                    onOpenInsightsComments: () =>
+                        _openInsights(InsightsTab.comments),
+                    onOpenProfile: () => _onNavigationSelected(4),
+                    onOpenNotifications: _openNotifications,
+                    unreadNotifications: _notificationController.unreadCount,
+                    showBottomNavigation: false,
+                    onNavigationSelected: _onNavigationSelected,
+                    onOpenSchedule: () => _onNavigationSelected(1),
+                    onPostTap: _openPostDetail,
+                  ),
                 ),
                 ScheduleScreen(
                   key: ValueKey(_scheduleVersion),
@@ -401,8 +462,9 @@ class _VibrHomeState extends State<_VibrHome> {
                 ),
                 ProfileScreen(
                   controller: widget.controller,
+                  notificationController: _notificationController,
                   onBack: () => _onNavigationSelected(0),
-                  onSignOut: widget.onSignOut,
+                  onSignOut: _handleSignOut,
                   themeMode: widget.themeMode,
                   onThemeModeChanged: widget.onThemeModeChanged,
                   accentName: widget.accentName,

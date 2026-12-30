@@ -1,9 +1,15 @@
 part of 'create_screen.dart';
 
 class _DateTimePickerDialog extends StatefulWidget {
-  const _DateTimePickerDialog({required this.initialDateTime});
+  const _DateTimePickerDialog({
+    required this.initialDateTime,
+    this.title,
+    this.confirmLabel,
+  });
 
   final DateTime initialDateTime;
+  final String? title;
+  final String? confirmLabel;
 
   @override
   State<_DateTimePickerDialog> createState() => _DateTimePickerDialogState();
@@ -107,17 +113,16 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
     });
   }
 
+  DateTime get _selectedDateTime => DateTime(
+    _selectedDate.year,
+    _selectedDate.month,
+    _selectedDate.day,
+    _hour,
+    _minute,
+  );
+
   void _confirm() {
-    Navigator.pop(
-      context,
-      DateTime(
-        _selectedDate.year,
-        _selectedDate.month,
-        _selectedDate.day,
-        _hour,
-        _minute,
-      ),
-    );
+    Navigator.pop(context, _selectedDateTime);
   }
 
   @override
@@ -137,13 +142,29 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      VibrLocalizations.text(context, 'Tanggal & waktu'),
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          VibrLocalizations.text(
+                            context,
+                            widget.title ?? 'Tanggal & waktu',
+                          ),
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          formatTimeZoneLabel(_selectedDateTime),
+                          key: const ValueKey('picker-timezone-label'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   IconButton(
@@ -181,7 +202,10 @@ class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
                   Expanded(
                     child: PrimaryButton(
                       key: const ValueKey('confirm-date-time'),
-                      label: VibrLocalizations.text(context, 'Selesai'),
+                      label: VibrLocalizations.text(
+                        context,
+                        widget.confirmLabel ?? 'Selesai',
+                      ),
                       onPressed: _confirm,
                     ),
                   ),

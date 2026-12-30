@@ -154,8 +154,18 @@ abstract final class VibrLocalizations {
     'Unggah': 'Upload',
     'Perbarui media, caption, dan waktu publikasi.':
         'Update the media, caption, and publishing time.',
+    'Perbarui media, caption, jadwal, atau terbitkan sekarang.':
+        'Update the media, caption, schedule, or publish now.',
     'Siapkan media, caption, dan waktu publikasi.':
         'Set up the media, caption, and publishing time.',
+    'Siapkan media, caption, lalu pilih terbitkan sekarang atau jadwalkan.':
+        'Set up your media and caption, then choose to publish now or schedule.',
+    'Perbesar caption': 'Expand caption',
+    'Kecilkan': 'Collapse',
+    'Edit Caption': 'Edit Caption',
+    'karakter': 'characters',
+    'Pilih jadwal publikasi': 'Choose publish schedule',
+    'Post berhasil diterbitkan.': 'Post published successfully.',
     'Koleksi media kamu siap digunakan.': 'Your media library is ready to use.',
     'Pilih setidaknya satu platform.': 'Select at least one platform.',
     'Gambar yang dipilih tidak dapat dibaca.':
@@ -349,6 +359,19 @@ abstract final class VibrLocalizations {
     'Peringatan komentar': 'Comment alerts',
     'Peringatan aktivitas': 'Activity alerts',
     'Izin perangkat': 'Device permissions',
+    'Diizinkan': 'Allowed',
+    'Belum diizinkan': 'Not allowed',
+    'Izinkan notifikasi': 'Allow notifications',
+    'Izin notifikasi perangkat aktif.': 'Device notification permission enabled.',
+    'Aktifkan izin notifikasi di pengaturan perangkat Anda.':
+        'Enable notification permission in your device settings.',
+    'Peringatan publikasi diaktifkan.': 'Publishing alerts enabled.',
+    'Peringatan publikasi dimatikan.': 'Publishing alerts disabled.',
+    'Riwayat peringatan publikasi': 'Publishing alert history',
+    'Tandai semua dibaca': 'Mark all read',
+    'Muat ulang': 'Refresh',
+    'Belum ada peringatan publikasi. Notifikasi akan muncul otomatis saat postingan terjadwal selesai diproses.':
+        'No publishing alerts yet. Notifications will appear automatically when scheduled posts finish processing.',
     'Aktif': 'On',
     'Nonaktif': 'Off',
     'Pilih pembaruan apa yang ingin Anda terima.':
