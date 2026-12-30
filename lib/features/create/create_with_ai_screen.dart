@@ -86,7 +86,8 @@ class _CreateWithAiScreenState extends State<CreateWithAiScreen> {
                     children: [
                       // Tombol utama. onPressed memanggil _generate.
                       PrimaryButton(
-                        label: VibrLocalizations.text(context, 'Buat gambar'),
+                        key: const ValueKey('create-now-button'),
+                        label: VibrLocalizations.text(context, 'Buat Sekarang'),
                         icon: Icons.auto_awesome_outlined,
                         onPressed: _generate,
                       ),

@@ -23,26 +23,18 @@ class CreationFormController extends ChangeNotifier {
 
   String _style = CreateOptions.defaultStyle;
   String _tone = CreateOptions.defaultTone;
-  String _rotation = CreateOptions.defaultRotation;
   String _ratio = CreateOptions.defaultRatio;
 
   String get style => _style;
   String get tone => _tone;
-  String get rotation => _rotation;
   String get ratio => _ratio;
+  String get orientation => CreateOptions.orientationForRatio(_ratio);
   List<Uint8List> get references => List.unmodifiable(_references);
   String? get promptError => _promptError;
 
   set style(String value) => _update(() => _style = value);
   set tone(String value) => _update(() => _tone = value);
   set ratio(String value) => _update(() => _ratio = value);
-
-  /// Changing the rotation also flips the chosen ratio (4:5 becomes 5:4).
-  set rotation(String value) => _update(() {
-    if (value == _rotation) return;
-    _rotation = value;
-    _ratio = CreateOptions.flipRatio(_ratio);
-  });
 
   /// The prompt is required; flags the field and returns false when empty.
   bool validatePrompt() {

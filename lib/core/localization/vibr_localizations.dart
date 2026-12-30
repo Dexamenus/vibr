@@ -752,7 +752,12 @@ abstract final class VibrLocalizations {
         'Could not open the gallery. Please try again.',
     'Buat Gambar dengan AI': 'Create with AI',
     'Buat dengan Canva': 'Create with Canva',
-    'Buat gambar': 'Create image',
+    'Buat gambar': 'Create Now',
+    'Buat Sekarang': 'Create Now',
+    'Opsional': 'Optional',
+    'Gambar berhasil disimpan di folder Download/vibr.':
+        'Image saved to Download/vibr folder.',
+    'Desain selesai dibuat.': 'Your design is ready.',
     'Hasil Karyamu': 'Your creation',
     'Gambarmu sudah jadi lho!': 'Your image is ready!',
     'Isi prompt dulu ya, baru bisa bikin ulang.':

@@ -24,19 +24,21 @@ import 'web_platform.dart';
 enum _GenerationStatus { loading, ready, failed }
 
 // Layar hasil untuk dua mode:
-// - ai: gambar dibuat server (Gemini) dan otomatis masuk Pustaka, tanpa Canva.
-// - canva: desain dibuat di akun Canva pengguna yang sudah terhubung.
+// - ai: gambar dibuat server (Gemini) dan otomatis masuk Pustaka.
+// - canva: desain dibuat di akun Canva dan otomatis disimpan ke Pustaka saat selesai.
 class CreationResultScreen extends StatefulWidget {
   const CreationResultScreen({
     super.key,
     required this.controller,
     this.mode = CreationMode.ai,
     this.aiRepository,
+    this.generatorRepository,
   });
 
   final CreationFormController controller;
   final CreationMode mode;
   final AiImageRepository? aiRepository;
+  final GeneratorRepository? generatorRepository;
 
   @override
   State<CreationResultScreen> createState() => _CreationResultScreenState();
@@ -44,13 +46,13 @@ class CreationResultScreen extends StatefulWidget {
 
 class _CreationResultScreenState extends State<CreationResultScreen> {
   _GenerationStatus _status = _GenerationStatus.loading;
-  final _repo = GeneratorRepository();
+  late final _repo = widget.generatorRepository ?? GeneratorRepository();
   late final _aiRepo = widget.aiRepository ?? AiImageRepository();
+  final Set<String> _autoSavedJobIds = {};
   DesignJob? _job;
   AiImage? _aiImage;
   String? _errorMessage;
   bool _downloading = false;
-  bool _savingToLibrary = false;
   int _artworkSeed = 0;
 
   bool get _isAi => widget.mode == CreationMode.ai;
@@ -66,8 +68,8 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
 
   @override
   void dispose() {
-    _repo.close();
-    if (_isAi) _aiRepo.close();
+    if (widget.generatorRepository == null) _repo.close();
+    if (_isAi && widget.aiRepository == null) _aiRepo.close();
     super.dispose();
   }
 
@@ -82,11 +84,14 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
     });
 
     try {
+      final mappedStyle = mapStyleToBackend(_form.style);
+      final mappedTone = mapToneToBackend(_form.tone);
+
       if (_isAi) {
         final image = await _aiRepo.generate(
           prompt: _form.promptController.text.trim(),
-          style: mapStyleToBackend(_form.style).toLowerCase(),
-          tone: mapToneToBackend(_form.tone),
+          style: mappedStyle?.toLowerCase(),
+          tone: mappedTone,
           aspectRatio: _form.ratio,
           reference: _form.references.firstOrNull,
         );
@@ -103,20 +108,32 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         return;
       }
 
+      // Upload gambar referensi ke Canva dulu jika pengguna melampirkan referensi.
+      List<String>? referenceIds;
+      if (_form.references.isNotEmpty) {
+        final uploadedIds = <String>[];
+        for (final refBytes in _form.references) {
+          final mediaId = await _repo.uploadReferenceImage(refBytes);
+          uploadedIds.add(mediaId);
+        }
+        referenceIds = uploadedIds;
+      }
+
       // Step 1: submit job.
       final created = await _repo.generate(
         prompt: _form.promptController.text.trim(),
-        preferredStyle: mapStyleToBackend(_form.style),
-        tone: mapToneToBackend(_form.tone),
-        orientation: mapRotationToBackend(_form.rotation),
+        preferredStyle: mappedStyle,
+        tone: mappedTone,
+        orientation: _form.orientation,
         aspectRatio: _form.ratio,
+        references: referenceIds,
       );
 
       if (!mounted) return;
       setState(() => _job = created);
 
       if (created.status.isTerminal) {
-        _applyTerminal(created);
+        await _applyTerminal(created);
         return;
       }
 
@@ -130,7 +147,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
       );
 
       if (!mounted) return;
-      _applyTerminal(finished);
+      await _applyTerminal(finished);
     } on ApiException catch (error) {
       _handleError(error.message);
     } catch (error) {
@@ -138,7 +155,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
     }
   }
 
-  void _applyTerminal(DesignJob job) {
+  Future<void> _applyTerminal(DesignJob job) async {
     if (!mounted) return;
     setState(() {
       _job = job;
@@ -148,7 +165,15 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
           : null;
     });
     if (job.isDone) {
-      showTopToast(context, message: 'Gambarmu sudah jadi lho!');
+      final savedToLibrary = await _autoSaveCanvaToLibrary(job.jobId);
+      if (!mounted) return;
+      showTopToast(
+        context,
+        title: 'Gambarmu sudah jadi lho!',
+        message: savedToLibrary
+            ? 'Gambar juga sudah tersimpan di Pustaka.'
+            : 'Desain selesai dibuat.',
+      );
     } else if (job.isFailed) {
       showTopToast(
         context,
@@ -157,6 +182,20 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
+    }
+  }
+
+  Future<bool> _autoSaveCanvaToLibrary(String jobId) async {
+    if (_autoSavedJobIds.contains(jobId)) return true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final brandId = prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
+      if (brandId == null || brandId.isEmpty) return false;
+      await _repo.saveToLibrary(jobId: jobId, brandId: brandId);
+      _autoSavedJobIds.add(jobId);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -204,7 +243,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         context,
         message: kIsWeb
             ? 'File diunduh. Cek folder Download browser.'
-            : 'Gambar berhasil disimpan.',
+            : 'Gambar berhasil disimpan di folder Download/vibr.',
         icon: Icons.check_circle_outline_rounded,
         iconColor: AppColors.teal,
       );
@@ -230,59 +269,6 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
       }
     } finally {
       if (mounted) setState(() => _downloading = false);
-    }
-  }
-
-  Future<void> _saveToLibrary() async {
-    final job = _job;
-    if (job == null || !job.isDone || _savingToLibrary) return;
-    setState(() => _savingToLibrary = true);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final brandId = prefs.getString(AuthFlow.currentBrandIdPreferenceKey);
-      if (brandId == null || brandId.isEmpty) {
-        if (mounted) {
-          showTopToast(
-            context,
-            title: 'Brand belum di-setup',
-            message: 'Selesaikan onboarding brand untuk menyimpan ke Library.',
-            icon: Icons.warning_amber_rounded,
-            iconColor: AppColors.amber,
-          );
-        }
-        return;
-      }
-      await _repo.saveToLibrary(jobId: job.jobId, brandId: brandId);
-      if (!mounted) return;
-      showTopToast(
-        context,
-        title: 'Tersimpan ke Library',
-        message: 'Desain ini bisa langsung dipilih saat buat post baru.',
-        icon: Icons.photo_library_outlined,
-        iconColor: AppColors.teal,
-      );
-    } on ApiException catch (e) {
-      if (mounted) {
-        showTopToast(
-          context,
-          title: 'Gagal menyimpan',
-          message: e.message,
-          icon: Icons.error_outline_rounded,
-          iconColor: AppColors.red,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        showTopToast(
-          context,
-          title: 'Gagal menyimpan',
-          message: e.toString(),
-          icon: Icons.error_outline_rounded,
-          iconColor: AppColors.red,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _savingToLibrary = false);
     }
   }
 
@@ -366,43 +352,26 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                  child: Column(
+                  child: Row(
                     children: [
-                      // Gambar AI sudah otomatis tersimpan di Pustaka.
-                      if (ready && !_isAi)
-                        SizedBox(
-                          width: double.infinity,
-                          child: _BottomButton(
-                            label: _savingToLibrary
-                                ? 'Menyimpan...'
-                                : 'Simpan ke Library',
-                            primary: false,
-                            onPressed: (ready && !_savingToLibrary)
-                                ? _saveToLibrary
-                                : null,
-                          ),
+                      Expanded(
+                        child: _BottomButton(
+                          key: const ValueKey('regenerate-button'),
+                          label: 'Bikin Ulang',
+                          primary: true,
+                          onPressed: (ready || failed) ? _regenerate : null,
                         ),
-                      if (ready && !_isAi) const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _BottomButton(
-                              label: 'Bikin Ulang',
-                              primary: true,
-                              onPressed: (ready || failed) ? _regenerate : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _BottomButton(
-                              label: _downloading ? 'Mengunduh...' : 'Download',
-                              primary: false,
-                              onPressed: (ready && !_downloading)
-                                  ? _download
-                                  : null,
-                            ),
-                          ),
-                        ],
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _BottomButton(
+                          key: const ValueKey('download-result-button'),
+                          label: _downloading ? 'Mengunduh...' : 'Download',
+                          primary: false,
+                          onPressed: (ready && !_downloading)
+                              ? _download
+                              : null,
+                        ),
                       ),
                     ],
                   ),
@@ -443,7 +412,6 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         borderRadius: BorderRadius.circular(18),
         child: Image.network(
           thumbUrl,
-          // Ukuran gambar AI bisa sedikit beda dari rasio pilihan: jangan dipotong.
           fit: _isAi ? BoxFit.contain : BoxFit.cover,
           loadingBuilder: (context, child, progress) {
             if (progress == null) return child;
@@ -454,6 +422,18 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
               height: constraints.maxHeight,
               seed: _artworkSeed,
             ),
+          ),
+        ),
+      );
+    }
+    if (ready) {
+      return ClipRRect(
+        key: const ValueKey('ready-fallback'),
+        borderRadius: BorderRadius.circular(18),
+        child: LayoutBuilder(
+          builder: (context, constraints) => GeneratedArtwork(
+            height: constraints.maxHeight,
+            seed: _artworkSeed,
           ),
         ),
       );
@@ -545,6 +525,7 @@ class _LoadingPreview extends StatelessWidget {
 
 class _BottomButton extends StatelessWidget {
   const _BottomButton({
+    super.key,
     required this.label,
     required this.primary,
     required this.onPressed,

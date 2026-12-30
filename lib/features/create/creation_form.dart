@@ -11,8 +11,7 @@ import '../../shared/widgets/show_demo_message.dart';
 import 'create_options.dart';
 import 'creation_form_controller.dart';
 
-// bikin form buat bikin gambar pake AI, termasuk prompt, style, tone, ratio, dan referensi gambar.
-/// Prompt, style/tone/ratio choices and an optional reference image.
+/// Prompt, style/tone/aspect-ratio dropdowns, and an optional reference image.
 class CreationForm extends StatelessWidget {
   CreationForm({
     super.key,
@@ -22,17 +21,13 @@ class CreationForm extends StatelessWidget {
 
   final CreationFormController controller;
   final bool showReference;
-  // ImagePicker (paket image_picker): untuk memilih gambar dari galeri.
   final _picker = ImagePicker();
 
-  // async/await: memilih gambar butuh waktu, jadi ditunggu tanpa membekukan layar.
-  // Hanya 1 gambar; kalau sudah ada muncul popup batas.
   Future<void> _pickReference(BuildContext context) async {
     if (controller.references.length >= CreationFormController.maxReferences) {
       await _showLimitDialog(context);
       return;
     }
-    // try-catch: kalau galeri gagal dibuka, tampil pesan dan app tidak crash.
     try {
       final picked = await _picker.pickImage(
         source: ImageSource.gallery,
@@ -51,7 +46,6 @@ class CreationForm extends StatelessWidget {
     }
   }
 
-  // Popup (AlertDialog) pemberitahuan batas referensi.
   Future<void> _showLimitDialog(BuildContext context) {
     return showInfoDialog(
       context,
@@ -68,7 +62,8 @@ class CreationForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ListenableBuilder: bagian form ini digambar ulang otomatis tiap controller memanggil notifyListeners().
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -78,8 +73,8 @@ class CreationForm extends StatelessWidget {
           children: [
             SectionLabel(VibrLocalizations.text(context, 'Prompt kamu')),
             const SizedBox(height: 10),
-            // TextField: input teks. controller menyimpan isinya, error menampilkan pesan validasi (wajib diisi).
             TextField(
+              key: const ValueKey('creation-prompt-field'),
               controller: controller.promptController,
               minLines: 5,
               maxLines: 5,
@@ -119,40 +114,72 @@ class CreationForm extends StatelessWidget {
                       ),
               ),
             ),
-            // OptionGroup (widget buatan sendiri): label + deretan pilihan.
-            // Dipakai berulang untuk Gaya visual, Gaya bahasa, Rotasi, dan Rasio.
-            OptionGroup(
-              label: VibrLocalizations.text(context, 'Gaya visual'),
-              options: CreateOptions.styles,
-              selected: controller.style,
-              onSelected: (v) => controller.style = v,
+            const SizedBox(height: 20),
+            _DropdownOptionField(
+              dropdownKey: const ValueKey('creation-style-dropdown'),
+              label:
+                  '${VibrLocalizations.text(context, 'Gaya visual')} (${VibrLocalizations.text(context, 'Opsional')})',
+              value: controller.style,
+              items: [
+                for (final style in CreateOptions.styles)
+                  DropdownMenuItem(
+                    value: style,
+                    child: Text(
+                      style,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) controller.style = value;
+              },
             ),
-            OptionGroup(
-              label: VibrLocalizations.text(context, 'Gaya bahasa'),
-              options: CreateOptions.tones,
-              selected: controller.tone,
-              onSelected: (v) => controller.tone = v,
+            const SizedBox(height: 16),
+            _DropdownOptionField(
+              dropdownKey: const ValueKey('creation-tone-dropdown'),
+              label:
+                  '${VibrLocalizations.text(context, 'Gaya bahasa')} (${VibrLocalizations.text(context, 'Opsional')})',
+              value: controller.tone,
+              items: [
+                for (final tone in CreateOptions.tones)
+                  DropdownMenuItem(
+                    value: tone,
+                    child: Text(
+                      tone,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) controller.tone = value;
+              },
             ),
-            OptionGroup(
-              label: VibrLocalizations.text(context, 'Rotasi gambar'),
-              options: CreateOptions.rotations,
-              selected: controller.rotation,
-              onSelected: (v) => controller.rotation = v,
-            ),
-            OptionGroup(
+            const SizedBox(height: 16),
+            _DropdownOptionField(
+              dropdownKey: const ValueKey('creation-ratio-dropdown'),
               label: VibrLocalizations.text(context, 'Rasio gambar'),
-              // Daftar rasio berubah sesuai rotasi (Potret / Lanskap).
-              options: CreateOptions.ratiosFor(controller.rotation),
-              selected: controller.ratio,
-              onSelected: (v) => controller.ratio = v,
+              value: controller.ratio,
+              items: [
+                for (final option in CreateOptions.aspectRatios)
+                  DropdownMenuItem(
+                    value: option.value,
+                    child: Text(
+                      option.label,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) controller.ratio = value;
+              },
             ),
             if (showReference) ...[
               const SizedBox(height: 22),
-              // Tombol tambah referensi dibuat selebar layar (width: double.infinity).
               SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: OutlinedButton.icon(
+                  key: const ValueKey('add-reference-image-button'),
                   onPressed: () => _pickReference(context),
                   icon: const Icon(Icons.add_rounded, size: 20),
                   label: Text(
@@ -162,11 +189,9 @@ class CreationForm extends StatelessWidget {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    side: BorderSide(color: Theme.of(context).dividerColor),
+                    foregroundColor: colors.onSurface,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    side: BorderSide(color: theme.dividerColor),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -174,15 +199,12 @@ class CreationForm extends StatelessWidget {
                 ),
               ),
             ],
-            // Thumbnail hanya tampil kalau sudah ada referensi. '...[' = menyisipkan beberapa widget sekaligus.
             if (references.isNotEmpty) ...[
               const SizedBox(height: 14),
-              // Wrap: thumbnail berderet ke samping dan otomatis turun baris kalau tidak muat.
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  // collection-for: membuat satu thumbnail untuk setiap gambar di list references.
                   for (var i = 0; i < references.length; i++)
                     _ReferenceThumbnail(
                       bytes: references[i],
@@ -198,7 +220,73 @@ class CreationForm extends StatelessWidget {
   }
 }
 
-// tutup tombol tambah referensi, thumbnail referensi, dan tombol hapus thumbnail referensi
+class _DropdownOptionField extends StatelessWidget {
+  const _DropdownOptionField({
+    required this.dropdownKey,
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  final Key dropdownKey;
+  final String label;
+  final String value;
+  final List<DropdownMenuItem<String>> items;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(label),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          key: dropdownKey,
+          initialValue: value,
+          isExpanded: true,
+          menuMaxHeight: 320,
+          dropdownColor: colors.surfaceContainerHighest,
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: colors.onSurfaceVariant,
+          ),
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: colors.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: theme.dividerColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: theme.dividerColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.accent),
+            ),
+          ),
+          items: items,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
 class _ReferenceThumbnail extends StatelessWidget {
   const _ReferenceThumbnail({required this.bytes, required this.onRemove});
 
@@ -207,17 +295,14 @@ class _ReferenceThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Stack: menumpuk gambar dan tombol X (Positioned menaruh X di pojok kanan atas).
     return SizedBox.square(
       dimension: 76,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            // ClipRRect: potong gambar dengan sudut membulat.
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              // Image.memory: menampilkan gambar dari data byte di memori.
               child: Image.memory(bytes, fit: BoxFit.cover),
             ),
           ),
@@ -229,7 +314,6 @@ class _ReferenceThumbnail extends StatelessWidget {
               shape: CircleBorder(
                 side: BorderSide(color: Theme.of(context).dividerColor),
               ),
-              // InkWell: tombol X bisa ditekan, memanggil onRemove untuk menghapus referensi.
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onRemove,

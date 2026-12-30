@@ -8,6 +8,6 @@ enum CreationMode {
     CreationMode.canva => 'Buat dengan Canva',
   };
 
-  /// Reference images are only sent to the AI image generator.
-  bool get showsReference => this == CreationMode.ai;
+  /// Kedua mode (AI Image Generator & MCP Canva) mendukung reference image.
+  bool get showsReference => true;
 }

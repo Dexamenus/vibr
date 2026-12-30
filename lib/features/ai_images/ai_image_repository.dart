@@ -32,8 +32,8 @@ class AiImageRepository {
 
   Future<AiImage> generate({
     required String prompt,
-    required String style,
-    required String tone,
+    String? style,
+    String? tone,
     required String aspectRatio,
     Uint8List? reference,
   }) async {
@@ -46,12 +46,20 @@ class AiImageRepository {
             filename: 'referensi.jpg',
             mimeType: 'image/jpeg',
           );
+    final normalizedStyle = style?.trim();
+    final normalizedTone = tone?.trim();
     final job = await _api.post(
       'brands/$brandId/ai-jobs/generate-image',
       body: {
         'prompt': prompt,
-        'style': style,
-        'tone': tone,
+        if (normalizedStyle != null &&
+            normalizedStyle.isNotEmpty &&
+            normalizedStyle.toLowerCase() != 'none')
+          'style': normalizedStyle,
+        if (normalizedTone != null &&
+            normalizedTone.isNotEmpty &&
+            normalizedTone.toLowerCase() != 'none')
+          'tone': normalizedTone,
         'aspectRatio': aspectRatio,
         if (referenceId != null) 'referenceAssetId': referenceId,
       },

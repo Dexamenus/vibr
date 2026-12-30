@@ -139,6 +139,56 @@ class GeneratorRepository {
     return Uint8List.fromList(bytes);
   }
 
+  // POST /canva/assets/upload — unggah gambar referensi ke Canva agar dapat
+  // mediaId yang diteruskan sebagai `references` pada POST /generator.
+  Future<String> uploadReferenceImage(Uint8List bytes) async {
+    final detected = _detectImageFormat(bytes);
+    final formData = FormData.fromMap({
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: 'reference.${detected.extension}',
+        contentType: DioMediaType.parse(detected.mimeType),
+      ),
+    });
+    final response = await _apiClient.post(
+      'canva/assets/upload',
+      body: formData,
+      timeout: const Duration(seconds: 60),
+    );
+    if (response is! Map || response['mediaId'] == null) {
+      throw const ApiException(
+        message: 'Server tidak mengembalikan mediaId untuk gambar referensi.',
+      );
+    }
+    return response['mediaId'].toString();
+  }
+
+  ({String mimeType, String extension}) _detectImageFormat(Uint8List bytes) {
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47 &&
+        bytes[4] == 0x0D &&
+        bytes[5] == 0x0A &&
+        bytes[6] == 0x1A &&
+        bytes[7] == 0x0A) {
+      return (mimeType: 'image/png', extension: 'png');
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return (mimeType: 'image/webp', extension: 'webp');
+    }
+    return (mimeType: 'image/jpeg', extension: 'jpg');
+  }
+
   // POST /generator/:jobId/save-to-library { brandId } → MediaAsset JSON.
   // Backend export PNG dari Canva, upload ke COS, register ke media_assets
   // dengan origin=image_ai. Return mediaId yang bisa langsung di-attach ke
