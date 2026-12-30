@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../brands/brand_repository.dart';
@@ -87,7 +88,10 @@ class _AuthFlowState extends State<AuthFlow> {
         } catch (error) {
           if (!mounted) return;
           setState(
-            () => _storageError = 'Login Google gagal: $error',
+            () => _storageError = formatUserError(
+              error,
+              fallback: 'Login Google gagal. Silakan coba lagi.',
+            ),
           );
         }
       },
@@ -404,8 +408,10 @@ class _AuthFlowState extends State<AuthFlow> {
       } catch (error) {
         if (!mounted) return;
         setState(
-          () => _storageError =
-              'Brand tidak dapat dibuat di server: ${error is Exception ? error.toString() : error}',
+          () => _storageError = formatUserError(
+            error,
+            fallback: 'Brand gagal disimpan. Silakan coba lagi.',
+          ),
         );
         return;
       }
@@ -464,8 +470,10 @@ class _AuthFlowState extends State<AuthFlow> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return _AuthLoadingError(
-            message:
-                '${VibrLocalizations.text(context, 'Data aplikasi tidak dapat dibaca:')} ${snapshot.error}',
+            message: formatUserError(
+              snapshot.error,
+              fallback: 'Data aplikasi tidak dapat dibaca. Silakan coba lagi.',
+            ),
             onRetry: () {
               setState(() {
                 _isReady = false;

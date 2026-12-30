@@ -220,6 +220,8 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
   InsightsTab _insightsTab = InsightsTab.overview;
   int _scheduleVersion = 0;
   int _createVersion = 0;
+  int _homeRefreshToken = 0;
+  int _scheduleRefreshToken = 0;
   DateTime? _selectedScheduleDate;
   SocialPost? _editingPost;
   late final NotificationCenterController _notificationController =
@@ -247,6 +249,24 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _notificationController.refresh(emitAlertsForNew: true);
+      _refreshCurrentTab();
+    }
+  }
+
+  void _refreshCurrentTab() {
+    if (!mounted) return;
+    setState(() {
+      if (_selectedIndex == 0) {
+        _homeRefreshToken++;
+      } else if (_selectedIndex == 1) {
+        _scheduleRefreshToken++;
+      }
+    });
+    if (_selectedIndex == 0) {
+      _notificationController.refresh();
+    } else if (_selectedIndex == 4) {
+      widget.controller.loadUser();
+      _notificationController.refresh();
     }
   }
 
@@ -265,13 +285,14 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
     widget.controller.syncFromBackend();
   }
 
-  void _openNotifications() {
-    Navigator.of(context).push(
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) =>
             NotificationsScreen(controller: _notificationController),
       ),
     );
+    _refreshCurrentTab();
   }
 
   Future<void> _handleSignOut() async {
@@ -280,13 +301,21 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
   }
 
   void _onNavigationSelected(int index) {
-    if (index < 0 || index > 4 || index == _selectedIndex) return;
-    // Coba lagi kalau profil tadi gagal dimuat.
-    if (index == 4 && widget.controller.user == null) {
+    if (index < 0 || index > 4) return;
+    if (index == _selectedIndex) {
+      _refreshCurrentTab();
+      return;
+    }
+    if (index == 0) {
+      _notificationController.refresh();
+    } else if (index == 4) {
       widget.controller.loadUser();
+      _notificationController.refresh();
     }
     setState(() {
       _selectedIndex = index;
+      if (index == 0) _homeRefreshToken++;
+      if (index == 1) _scheduleRefreshToken++;
       if (index != 2) _editingPost = null;
     });
   }
@@ -345,17 +374,18 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
     });
   }
 
-  void _openPostDetail(SocialPost post) {
-    Navigator.of(context).push(
+  Future<void> _openPostDetail(SocialPost post) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) =>
             PostDetailScreen(post: post, controller: widget.controller),
       ),
     );
+    _refreshCurrentTab();
   }
 
-  void _openPublishedPosts() {
-    Navigator.of(context).push(
+  Future<void> _openPublishedPosts() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => PublishedPostsScreen(
           controller: widget.controller,
@@ -364,10 +394,11 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
         ),
       ),
     );
+    _refreshCurrentTab();
   }
 
-  void _openScheduleList({DateTime? selectedDate}) {
-    Navigator.of(context).push(
+  Future<void> _openScheduleList({DateTime? selectedDate}) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => SchedulePostListScreen(
           controller: widget.controller,
@@ -378,14 +409,16 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
         ),
       ),
     );
+    _refreshCurrentTab();
   }
 
-  void _openChatbot() {
-    Navigator.of(context).push(
+  Future<void> _openChatbot() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => ChatbotScreen(controller: widget.controller),
       ),
     );
+    _refreshCurrentTab();
   }
 
   @override
@@ -404,6 +437,8 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
                   listenable: _notificationController,
                   builder: (context, _) => HomeScreen(
                     controller: widget.controller,
+                    active: _selectedIndex == 0,
+                    refreshToken: _homeRefreshToken,
                     onOpenScheduleList: () => _openScheduleList(),
                     onOpenPublishedPosts: _openPublishedPosts,
                     onOpenInsightsOverview: () =>
@@ -422,6 +457,8 @@ class _VibrHomeState extends State<_VibrHome> with WidgetsBindingObserver {
                 ScheduleScreen(
                   key: ValueKey(_scheduleVersion),
                   controller: widget.controller,
+                  active: _selectedIndex == 1,
+                  refreshToken: _scheduleRefreshToken,
                   initialSelectedDate: _selectedScheduleDate,
                   onCreate: _openCreate,
                   onPostTap: (post) {

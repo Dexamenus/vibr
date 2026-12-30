@@ -13,6 +13,25 @@ abstract final class VibrLocalizations {
     'Belum ada komentar': 'No comments yet',
     'Balasan terkirim.': 'Reply sent.',
     'Terjadi kendala. Coba lagi.': 'Something went wrong. Please try again.',
+    'Pastikan terhubung dengan internet.':
+        'Please make sure you are connected to the internet.',
+    'Server sedang mengalami gangguan. Coba lagi beberapa saat.':
+        'The server is temporarily unavailable. Please try again shortly.',
+    'Terjadi kesalahan. Silakan coba lagi.':
+        'Something went wrong. Please try again.',
+    'Sesi masuk berakhir. Silakan masuk kembali.':
+        'Your session has expired. Please sign in again.',
+    'Anda tidak memiliki izin untuk tindakan ini.':
+        'You do not have permission for this action.',
+    'Data tidak ditemukan.': 'Data not found.',
+    'Terlalu banyak permintaan. Coba lagi beberapa saat.':
+        'Too many requests. Please try again in a moment.',
+    'Koneksi aman ke server tidak dapat diverifikasi.':
+        'Could not verify a secure connection to the server.',
+    'Permintaan dibatalkan.': 'Request was canceled.',
+    'Data dari server tidak dapat diproses.':
+        'Could not process the data from the server.',
+    'Brand gagal disimpan': 'Could not save brand',
     'Gagal': 'Failed',
     'Generate gagal': 'Image creation failed',
     'Belum ada postingan': 'No posts yet',

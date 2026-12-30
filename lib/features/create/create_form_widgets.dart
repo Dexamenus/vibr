@@ -159,7 +159,7 @@ class _LibraryPickerSheetState extends State<_LibraryPickerSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = formatUserError(e);
         _loading = false;
       });
     }

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/creation_header.dart';
 import '../../shared/widgets/generated_artwork.dart';
@@ -149,9 +150,9 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
       if (!mounted) return;
       await _applyTerminal(finished);
     } on ApiException catch (error) {
-      _handleError(error.message);
+      _handleError(formatUserError(error));
     } catch (error) {
-      _handleError(error.toString());
+      _handleError(formatUserError(error));
     }
   }
 
@@ -252,7 +253,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         showTopToast(
           context,
           title: 'Download gagal',
-          message: error.message,
+          message: formatUserError(error),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );
@@ -262,7 +263,7 @@ class _CreationResultScreenState extends State<CreationResultScreen> {
         showTopToast(
           context,
           title: 'Download gagal',
-          message: error.toString(),
+          message: formatUserError(error),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );

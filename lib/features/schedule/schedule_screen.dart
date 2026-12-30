@@ -21,6 +21,8 @@ class ScheduleScreen extends StatefulWidget {
     required this.onNavigationSelected,
     this.initialSelectedDate,
     this.showBottomNavigation = true,
+    this.active = true,
+    this.refreshToken = 0,
   });
 
   final AppController controller;
@@ -30,6 +32,8 @@ class ScheduleScreen extends StatefulWidget {
   final ValueChanged<int> onNavigationSelected;
   final DateTime? initialSelectedDate;
   final bool showBottomNavigation;
+  final bool active;
+  final int refreshToken;
 
   @override
   State<ScheduleScreen> createState() => _ScheduleScreenState();
@@ -52,10 +56,22 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
     _displayedMonth = DateTime(_selectedDay.year, _selectedDay.month);
     widget.controller.addListener(_onControllerChanged);
-    // Sync dari backend supaya calendar nampilin schedule real (bukan demo
-    // seed). Async fire-and-forget; controller.notifyListeners yang trigger
-    // rebuild via _onControllerChanged.
-    widget.controller.syncFromBackend();
+    if (widget.active) {
+      widget.controller.syncFromBackend();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ScheduleScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final becameActive = widget.active && !oldWidget.active;
+    final refreshRequested =
+        widget.active && widget.refreshToken != oldWidget.refreshToken;
+    if (becameActive || refreshRequested) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.controller.syncFromBackend();
+      });
+    }
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/network/user_error_message.dart';
 import '../auth/auth_flow.dart';
 import '../auth/auth_repository.dart';
 import '../brands/brand_repository.dart';
@@ -97,7 +98,7 @@ class BackendSocialConnection {
       }
       return ok;
     } catch (error) {
-      lastError = error.toString();
+      lastError = formatUserError(error);
       return false;
     }
   }

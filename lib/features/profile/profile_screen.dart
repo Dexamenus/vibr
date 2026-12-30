@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/surface_card.dart';
@@ -176,8 +177,11 @@ class ProfileScreen extends StatelessWidget {
         if (!context.mounted) return;
         showTopToast(
           context,
-          message:
-              '${VibrLocalizations.text(context, 'Brand gagal disimpan ke server.')} $error',
+          title: 'Brand gagal disimpan',
+          message: formatUserError(
+            error,
+            fallback: 'Brand gagal disimpan ke server.',
+          ),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );
@@ -297,14 +301,15 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ),
                           TextButton(
-                            onPressed: () {
-                              Navigator.push(
+                            onPressed: () async {
+                              await Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) =>
                                       EditProfileScreen(controller: controller),
                                 ),
                               );
+                              controller.loadUser();
                             },
                             child: Text(
                               'Edit',
@@ -337,13 +342,14 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.camera_alt_outlined,
                     title: t('Koneksi'),
                     value: t('Akun sosial'),
-                    onTap: () {
-                      Navigator.push(
+                    onTap: () async {
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => const ConnectionsScreen(),
                         ),
                       );
+                      controller.syncFromBackend();
                     },
                   ),
                   _buildMenuItem(
@@ -385,8 +391,8 @@ class ProfileScreen extends StatelessWidget {
                           title: t('Notifikasi'),
                           value:
                               '${t('Post')} $pubStatus / ${t('Komentar')} $comStatus',
-                          onTap: () {
-                            Navigator.push(
+                          onTap: () async {
+                            await Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => NotificationsScreen(
@@ -394,6 +400,7 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                               ),
                             );
+                            notificationController?.refresh();
                           },
                         );
                       },

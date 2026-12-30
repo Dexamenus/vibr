@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import 'api_config.dart';
 import 'api_exception.dart';
+import 'user_error_message.dart';
 
 class ApiClient {
   ApiClient({
@@ -142,15 +143,9 @@ class ApiClient {
       );
       return _parseResponse(response.statusCode ?? 0, response.data);
     } on DioException catch (error) {
-      if (error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout) {
-        throw const ApiException(
-          message: 'Permintaan ke server melewati batas waktu.',
-        );
-      }
       throw ApiException(
-        message: 'Tidak dapat terhubung ke server: ${error.message ?? error.type.name}',
+        message: formatUserError(error, fallback: kInternetErrorMessage),
+        statusCode: error.response?.statusCode,
       );
     }
   }
@@ -159,7 +154,7 @@ class ApiClient {
     if (data == null || (data is String && data.isEmpty)) {
       if (statusCode < 200 || statusCode >= 300) {
         throw ApiException(
-          message: 'Permintaan gagal dengan status HTTP $statusCode.',
+          message: sanitizeErrorMessage('', statusCode: statusCode),
           statusCode: statusCode,
         );
       }
@@ -168,14 +163,13 @@ class ApiClient {
 
     if (data is Map) {
       final map = Map<String, dynamic>.from(data);
-      final message = map['message']?.toString();
+      final rawMessage = map['message']?.toString() ?? '';
       final errors = _readErrors(map['errors']);
       if (statusCode < 200 ||
           statusCode >= 300 ||
           map['success'] == false) {
         throw ApiException(
-          message:
-              message ?? 'Permintaan gagal dengan status HTTP $statusCode.',
+          message: sanitizeErrorMessage(rawMessage, statusCode: statusCode),
           statusCode: statusCode,
           errors: errors,
         );
@@ -186,7 +180,10 @@ class ApiClient {
 
     if (statusCode < 200 || statusCode >= 300) {
       throw ApiException(
-        message: 'Permintaan gagal dengan status HTTP $statusCode.',
+        message: sanitizeErrorMessage(
+          data is String ? data : '',
+          statusCode: statusCode,
+        ),
         statusCode: statusCode,
       );
     }

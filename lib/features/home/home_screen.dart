@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/models/app_models.dart';
 import '../../core/models/dashboard_home.dart';
 import '../../core/localization/vibr_localizations.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/app_bottom_navigation.dart';
@@ -38,6 +39,9 @@ class HomeScreen extends StatefulWidget {
     this.onOpenSchedule,
     this.onPostTap,
     this.showBottomNavigation = true,
+    this.active = true,
+    this.refreshToken = 0,
+    this.dashboardRepository,
   });
 
   final AppController controller;
@@ -53,6 +57,9 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenSchedule;
   final ValueChanged<SocialPost>? onPostTap;
   final bool showBottomNavigation;
+  final bool active;
+  final int refreshToken;
+  final DashboardRepository? dashboardRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -64,9 +71,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final _canva = CanvaConnection();
   final _tokenStore = SecureAccessTokenStore();
-  late final DashboardRepository _dashboardRepo = DashboardRepository(
-    tokenReader: _tokenStore.read,
-  );
+  late final DashboardRepository _dashboardRepo =
+      widget.dashboardRepository ??
+      DashboardRepository(tokenReader: _tokenStore.read);
 
   DashboardHome? _dashboardData;
   bool _loadingDashboard = true;
@@ -75,7 +82,31 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _loadDashboard();
+    if (widget.active) {
+      _refreshHome();
+    } else {
+      _loadingDashboard = false;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final becameActive = widget.active && !oldWidget.active;
+    final refreshRequested =
+        widget.active && widget.refreshToken != oldWidget.refreshToken;
+    if (becameActive || refreshRequested) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshHome();
+      });
+    }
+  }
+
+  Future<void> _refreshHome() async {
+    await Future.wait([
+      _loadDashboard(),
+      widget.controller.syncFromBackend(),
+    ]);
   }
 
   Future<void> _loadDashboard() async {
@@ -114,18 +145,29 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _canva.dispose();
-    _dashboardRepo.close();
+    if (widget.dashboardRepository == null) _dashboardRepo.close();
     super.dispose();
   }
 
   // Navigator.push: membuka halaman baru (form buat gambar). MaterialPageRoute = animasi pindah halaman.
-  void _openAiImage() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const CreateWithAiScreen()));
+  Future<void> _openAiImage() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const CreateWithAiScreen()));
+    if (mounted) _refreshHome();
+  }
 
-  void _openRemoveBackground() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const RemoveBackgroundScreen()),
-  );
+  Future<void> _openRemoveBackground() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const RemoveBackgroundScreen()),
+    );
+    if (mounted) _refreshHome();
+  }
+
+  Future<void> _openCanva() async {
+    await openCanva(context, _canva);
+    if (mounted) _refreshHome();
+  }
 
   // Menampilkan toast singkat di atas layar untuk fitur yang belum tersedia.
   void _comingSoon() => showTopToast(
@@ -154,7 +196,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       // SafeArea: supaya isi tidak tertutup notch / status bar.
       body: SafeArea(
-        child: LayoutBuilder(
+        child: ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) => LayoutBuilder(
           builder: (context, constraints) {
             final horizontalPadding = switch (constraints.maxWidth) {
               >= 1200 => 40.0,
@@ -236,7 +280,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             return RefreshIndicator(
               color: AppColors.accent,
-              onRefresh: _loadDashboard,
+              onRefresh: _refreshHome,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
@@ -277,10 +321,61 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     if (_dashboardError != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Gagal memuat dashboard: $_dashboardError',
-                          style: TextStyle(color: AppColors.red, fontSize: 12),
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          key: const ValueKey('home-error-banner'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.red.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.red.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.wifi_off_rounded,
+                                color: AppColors.red,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  VibrLocalizations.text(
+                                    context,
+                                    formatUserError(_dashboardError),
+                                  ),
+                                  style: const TextStyle(
+                                    color: AppColors.red,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loadingDashboard
+                                    ? null
+                                    : _refreshHome,
+                                style: TextButton.styleFrom(
+                                  minimumSize: Size.zero,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(
+                                  VibrLocalizations.text(context, 'Coba lagi'),
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     const SizedBox(height: 20),
@@ -353,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           label: 'Canva',
                           // Canva: cek koneksi dulu (popup status / hubungkan). Kalau sudah terhubung, buka form Canva.
-                          onTap: () => openCanva(context, _canva),
+                          onTap: _openCanva,
                         ),
                         _ToolButton(
                           icon: const Icon(
@@ -370,6 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             );
           },
+        ),
         ),
       ),
       // Menu navigasi bawah (NavigationBar). selectedIndex 0 = tab Beranda aktif.

@@ -10,9 +10,5 @@ class ApiException implements Exception {
   final List<String> errors;
 
   @override
-  String toString() {
-    final status = statusCode == null ? '' : ' (HTTP $statusCode)';
-    final details = errors.isEmpty ? '' : ': ${errors.join(', ')}';
-    return 'ApiException$status: $message$details';
-  }
+  String toString() => message;
 }

@@ -152,7 +152,7 @@ class MediaRepository {
     final status = uploadResp.statusCode ?? 0;
     if (status < 200 || status >= 300) {
       throw ApiException(
-        message: 'Upload file gagal (HTTP $status).',
+        message: 'Upload file gagal. Silakan coba lagi.',
         statusCode: status,
       );
     }
@@ -224,7 +224,7 @@ class MediaRepository {
     final status = response.statusCode ?? 0;
     if (status < 200 || status >= 300) {
       throw ApiException(
-        message: 'Gagal fetch gambar (HTTP $status).',
+        message: 'Gagal memuat gambar. Pastikan terhubung dengan internet.',
         statusCode: status,
       );
     }

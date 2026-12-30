@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import 'insights_models.dart';
 import 'insights_repository.dart';
 
@@ -44,9 +45,9 @@ class InsightsController extends ChangeNotifier {
         // Data tersimpan sudah tampil; pembaruan dicoba lagi lain kali.
       }
     } on ApiException catch (error) {
-      _error = error.message;
-    } catch (_) {
-      _error = 'Wawasan belum bisa dimuat.';
+      _error = formatUserError(error, fallback: 'Wawasan belum bisa dimuat.');
+    } catch (error) {
+      _error = formatUserError(error, fallback: 'Wawasan belum bisa dimuat.');
     } finally {
       _refreshing = false;
       _notify();
@@ -67,9 +68,9 @@ class InsightsController extends ChangeNotifier {
     try {
       await _loadPerformance();
     } on ApiException catch (error) {
-      _error = error.message;
-    } catch (_) {
-      _error = 'Wawasan belum bisa dimuat.';
+      _error = formatUserError(error, fallback: 'Wawasan belum bisa dimuat.');
+    } catch (error) {
+      _error = formatUserError(error, fallback: 'Wawasan belum bisa dimuat.');
     }
     _notify();
   }

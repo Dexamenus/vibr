@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 import '../auth/auth_flow.dart';
@@ -99,7 +100,7 @@ class _ScheduleCreateDialogState extends State<ScheduleCreateDialog> {
       showTopToast(
         context,
         title: 'Gagal pilih foto',
-        message: '$e',
+        message: formatUserError(e),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -137,7 +138,7 @@ class _ScheduleCreateDialogState extends State<ScheduleCreateDialog> {
       if (!mounted) return;
       setState(() {
         _loadingAccounts = false;
-        _loadError = error.toString();
+        _loadError = formatUserError(error);
       });
     }
   }
@@ -233,7 +234,7 @@ class _ScheduleCreateDialogState extends State<ScheduleCreateDialog> {
       showTopToast(
         context,
         title: publishNow ? 'Gagal publish' : 'Gagal buat jadwal',
-        message: error.message,
+        message: formatUserError(error),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -242,7 +243,7 @@ class _ScheduleCreateDialogState extends State<ScheduleCreateDialog> {
       showTopToast(
         context,
         title: publishNow ? 'Gagal publish' : 'Gagal buat jadwal',
-        message: error.toString(),
+        message: formatUserError(error),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );

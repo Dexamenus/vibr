@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/timezone_helper.dart';
@@ -671,7 +672,7 @@ class _CreateScreenState extends State<CreateScreen> {
       showTopToast(
         context,
         title: publishNow ? 'Gagal publish' : 'Perubahan gagal disimpan',
-        message: error is ApiException ? error.message : '$error',
+        message: formatUserError(error),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -803,7 +804,7 @@ class _CreateScreenState extends State<CreateScreen> {
       showTopToast(
         context,
         title: publishNow ? 'Gagal publish' : 'Gagal jadwal',
-        message: e.message,
+        message: formatUserError(e),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -812,7 +813,7 @@ class _CreateScreenState extends State<CreateScreen> {
       showTopToast(
         context,
         title: publishNow ? 'Gagal publish' : 'Gagal jadwal',
-        message: '$e',
+        message: formatUserError(e),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -924,7 +925,7 @@ class _CreateScreenState extends State<CreateScreen> {
         showTopToast(
           context,
           title: 'Gagal muat gambar',
-          message: e.message,
+          message: formatUserError(e),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );
@@ -934,7 +935,7 @@ class _CreateScreenState extends State<CreateScreen> {
         showTopToast(
           context,
           title: 'Gagal muat gambar',
-          message: e.toString(),
+          message: formatUserError(e),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );
@@ -1086,7 +1087,7 @@ class _CreateScreenState extends State<CreateScreen> {
         showTopToast(
           context,
           title: 'Gagal buat caption',
-          message: e.message,
+          message: formatUserError(e),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );
@@ -1096,7 +1097,7 @@ class _CreateScreenState extends State<CreateScreen> {
         showTopToast(
           context,
           title: 'Gagal buat caption',
-          message: e.toString(),
+          message: formatUserError(e),
           icon: Icons.error_outline_rounded,
           iconColor: AppColors.red,
         );

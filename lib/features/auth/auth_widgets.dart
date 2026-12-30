@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
 
@@ -352,11 +353,10 @@ void showGoogleSignInError(BuildContext context, Object error) {
 }
 
 void showAuthError(BuildContext context, Object error, {String? title}) {
-  final message = switch (error) {
-    ApiException() => error.message,
-    StateError() => error.message.toString(),
-    _ => 'Terjadi kesalahan. Periksa koneksi dan coba lagi.',
-  };
+  final message = formatUserError(
+    error,
+    fallback: 'Terjadi kesalahan. Periksa koneksi dan coba lagi.',
+  );
   showTopToast(
     context,
     title: title ?? 'Terjadi kesalahan',

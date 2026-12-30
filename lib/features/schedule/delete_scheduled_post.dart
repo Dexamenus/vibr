@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/localization/vibr_localizations.dart';
 import '../../core/models/app_models.dart';
-import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/top_toast.dart';
@@ -49,7 +49,7 @@ Future<void> confirmDeleteScheduledPost(
     showTopToast(
       context,
       title: 'Postingan gagal dihapus',
-      message: error is ApiException ? error.message : '$error',
+      message: formatUserError(error),
       icon: Icons.error_outline_rounded,
       iconColor: AppColors.red,
     );

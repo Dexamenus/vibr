@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/vibr_localizations.dart';
-import '../../core/network/api_exception.dart';
+import '../../core/network/user_error_message.dart';
 import '../../core/theme/app_theme.dart';
 import 'profile_photo.dart';
 import 'profile_repository.dart';
@@ -51,7 +51,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       if (!mounted) return;
       setState(() {
         _deleting = false;
-        _error = error is ApiException ? error.message : '$error';
+        _error = formatUserError(error);
       });
       return;
     }

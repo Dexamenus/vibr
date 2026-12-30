@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/vibr_localizations.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/user_error_message.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/selectable_pill.dart';
 import '../../../shared/widgets/top_toast.dart';
@@ -75,13 +76,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.message;
+        _errorMessage = formatUserError(e);
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = formatUserError(e);
         _loading = false;
       });
     }
@@ -175,7 +176,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       showTopToast(
         context,
         title: 'Gagal menghapus media',
-        message: error.message,
+        message: formatUserError(error),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );
@@ -185,7 +186,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       showTopToast(
         context,
         title: 'Gagal menghapus media',
-        message: error.toString(),
+        message: formatUserError(error),
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.red,
       );

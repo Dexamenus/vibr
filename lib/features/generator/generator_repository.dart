@@ -128,7 +128,7 @@ class GeneratorRepository {
     );
     if (response.statusCode != 200) {
       throw ApiException(
-        message: 'Export PNG gagal (HTTP ${response.statusCode}).',
+        message: 'Gagal mengunduh gambar. Silakan coba lagi.',
         statusCode: response.statusCode,
       );
     }
