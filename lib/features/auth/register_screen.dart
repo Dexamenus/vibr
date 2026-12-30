@@ -13,12 +13,14 @@ class RegisterScreen extends StatefulWidget {
     required this.onRegister,
     required this.onGoogleSignIn,
     required this.onSignIn,
+    required this.onLocaleChanged,
   });
 
   final Future<void> Function(String name, String email, String password)
   onRegister;
   final Future<void> Function() onGoogleSignIn;
   final VoidCallback onSignIn;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -109,6 +111,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return AuthPageLayout(
       scrollKey: 'register',
+      headerAction: AuthLanguageSelector(
+        key: const ValueKey('register-language-selector'),
+        onLocaleChanged: widget.onLocaleChanged,
+      ),
       content: Form(
         key: _formKey,
         child: Column(

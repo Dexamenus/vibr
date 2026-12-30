@@ -509,6 +509,7 @@ class _AuthFlowState extends State<AuthFlow> {
             onRegister: _register,
             onGoogleSignIn: _signInWithGoogle,
             onSignIn: () => setState(() => _showRegister = false),
+            onLocaleChanged: widget.onLocaleChanged,
           );
         } else {
           screen = LoginScreen(
