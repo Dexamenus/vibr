@@ -117,14 +117,13 @@ class _LibraryPickerSheetState extends State<_LibraryPickerSheet> {
   final List<LibraryItem> _selected = [];
   String _filter = 'Semua';
 
-  static const _filters = ['Semua', 'Buat Gambar', 'Buat Canva', 'Unggahan'];
-
-  static const _originToFilter = <String, String>{
-    'image_ai': 'Buat Gambar',
-    'canva': 'Buat Canva',
-    'gallery': 'Unggahan',
-    'background_removal': 'Hapus BG',
-  };
+  static const _filters = [
+    'Semua',
+    'Buat Gambar',
+    'Hapus BG',
+    'Buat Canva',
+    'Unggahan',
+  ];
 
   @override
   void initState() {
@@ -169,7 +168,7 @@ class _LibraryPickerSheetState extends State<_LibraryPickerSheet> {
   List<LibraryItem> get _filtered {
     if (_filter == 'Semua') return _items;
     return _items
-        .where((i) => _originToFilter[i.origin] == _filter)
+        .where((i) => i.categoryLabel == _filter)
         .toList(growable: false);
   }
 

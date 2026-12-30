@@ -37,13 +37,35 @@ class LibraryItem {
   final int? height;
   final int? size;
 
+  /// Menentukan kategori filter Pustaka yang konsisten berdasarkan origin
+  /// (termasuk menangani desain Canva lama yang sempat tersimpan sebagai image_ai).
+  String get categoryLabel {
+    final normalized = origin.trim().toLowerCase();
+    switch (normalized) {
+      case 'canva':
+        return 'Buat Canva';
+      case 'background_removal':
+      case 'remove_bg':
+        return 'Hapus BG';
+      case 'image_ai':
+      case 'ai_image':
+        if (filename.trim().toLowerCase().startsWith('design-')) {
+          return 'Buat Canva';
+        }
+        return 'Buat Gambar';
+      case 'gallery':
+      default:
+        return 'Unggahan';
+    }
+  }
+
   factory LibraryItem.fromJson(Map<String, dynamic> json) {
     final createdRaw = json['createdAt'] ?? json['created_at'];
     return LibraryItem(
       id: json['id'].toString(),
       filename: (json['filename'] ?? 'untitled').toString(),
       url: (json['url'] ?? '').toString(),
-      origin: (json['origin'] ?? 'gallery').toString(),
+      origin: (json['origin'] ?? 'gallery').toString().trim().toLowerCase(),
       mimeType: (json['mimeType'] ?? json['mime_type'] ?? '').toString(),
       createdAt: createdRaw is String
           ? DateTime.tryParse(createdRaw) ?? DateTime.now()
@@ -181,6 +203,11 @@ class MediaRepository {
         .whereType<Map<String, dynamic>>()
         .map(LibraryItem.fromJson)
         .toList(growable: false);
+  }
+
+  // DELETE /media/:id → hapus media dari Pustaka.
+  Future<void> deleteMedia(String mediaId) async {
+    await _apiClient.delete('media/$mediaId');
   }
 
   // Download image bytes dari URL publik (COS). Dipakai saat user pilih dari

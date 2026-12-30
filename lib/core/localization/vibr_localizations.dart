@@ -473,6 +473,16 @@ abstract final class VibrLocalizations {
         'creations saved · Everything in one place',
     'Cari kreasi Anda': 'Search your creations',
     'Tidak ada kreasi yang ditemukan.': 'No creations found.',
+    'Hapus media?': 'Delete media?',
+    'Media ini akan dihapus dari Pustaka.':
+        'This media will be deleted from your Library.',
+    'Media dihapus': 'Media deleted',
+    'Media berhasil dihapus dari Pustaka.': 'Media removed from Library.',
+    'Gagal menghapus media': 'Could not delete media',
+    'Belum ada kreasi. Buat desain atau upload media untuk mulai.':
+        'No creations yet. Generate a design or upload media to get started.',
+    'Tidak ada kreasi yang cocok dengan filter.':
+        'No creations match this filter.',
     'item': 'items',
     'Menu urutkan dibuka': 'Sort menu opened',
     'Terbaru': 'Newest',
